@@ -1,0 +1,27 @@
+# 本地配置与凭据
+web/.env
+web/.env.*
+!web/.env.example
+web/*.bak
+
+# 运行时数据：用户画像、对话、记忆 wiki、上传文件与备份
+web/data/
+web/backups/
+web/memory-wiki/
+
+# 未随仓库分发的本地资源
+web/vendor/
+web/docs/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# 系统与日志
+.DS_Store
+*.log
+*.sqlite3-wal
+*.sqlite3-shm

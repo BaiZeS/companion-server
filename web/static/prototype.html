@@ -1,0 +1,1142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>知夏 · 成长学姐</title>
+<style>
+:root{
+  --paper:#f6f3ee; --card:#fffdfa; --ink:#1a1713; --ink2:#3c372f; --muted:#7b746a;
+  --line:#e9e2d6; --line2:#f2ede4;
+  --green:#1d6b5a; --green-soft:#e6f1ed; --green-line:#c9e2da;
+  --amber:#a86a2c; --amber-soft:#fbf2e5;
+  --rose:#9a4b52; --rose-soft:#f8ecee;
+  --dark:#1b1815;
+  --r:16px;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+  --sh-sm:0 1px 2px rgba(26,23,19,.05);
+  --sh:0 1px 2px rgba(26,23,19,.04), 0 14px 32px -14px rgba(26,23,19,.14);
+  --side:236px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:15px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,textarea{font:inherit;color:inherit}
+a{color:var(--green);text-decoration:none}
+
+.proto{background:var(--dark);color:#cfc7bd;font-size:12px;padding:6px 16px;text-align:center;letter-spacing:.02em}
+.proto b{color:#fff;font-weight:600}
+
+/* ---------- 邀请码 ---------- */
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(1000px 560px at 50% -8%, #efe7dc 0%, var(--paper) 62%)}
+.gate-card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);
+  border-radius:24px;padding:34px 30px 30px;box-shadow:var(--sh);text-align:center}
+.ava-lg{width:64px;height:64px;border-radius:50%;margin:0 auto 14px;
+  background:linear-gradient(140deg,#e9cdb2,#c8a184 65%,#b98f6f);
+  display:grid;place-items:center;color:#fff;font-family:var(--serif);font-size:26px;font-weight:600;
+  box-shadow:0 8px 20px -8px rgba(160,120,90,.55)}
+.gate-card h1{font-size:21px;margin:0 0 6px;letter-spacing:-.01em}
+.gate-card .who{color:var(--muted);font-size:13.5px;margin:0 0 22px}
+.gate-card blockquote{font-family:var(--serif);font-size:16px;line-height:1.85;color:var(--ink2);
+  margin:0 0 24px;padding:14px 16px;background:var(--line2);border-radius:12px;text-align:left}
+.field{display:flex;gap:9px}
+.field input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:#fffdfa}
+.field input:focus{outline:2px solid #d8ece5;border-color:var(--green)}
+.btn{padding:11px 18px;border-radius:11px;border:1px solid var(--line);background:#fffdfa;
+  font-weight:600;font-size:14.5px;white-space:nowrap;transition:.16s}
+.btn:hover{border-color:#d7cfc3;background:#fdfbf7}
+.btn-dark{background:var(--dark);border-color:var(--dark);color:#fff}
+.btn-dark:hover{background:#2a2621;border-color:#2a2621}
+.btn-green{background:var(--green);border-color:var(--green);color:#fff}
+.btn-green:hover{background:#17594b;border-color:#17594b}
+.btn-ghost{background:transparent;border-color:transparent}
+.btn-ghost:hover{background:rgba(26,23,19,.05);border-color:transparent}
+.btn-sm{padding:7px 13px;font-size:13.5px;border-radius:9px}
+.linkish{color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px;
+  text-decoration-color:#cbc3b7}
+
+/* ---------- 框架 ---------- */
+.app{display:flex;min-height:100vh}
+.side{width:var(--side);flex:0 0 var(--side);border-right:1px solid var(--line);
+  background:rgba(255,253,250,.72);position:sticky;top:0;height:100vh;
+  display:flex;flex-direction:column;padding:22px 14px 16px}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px 22px}
+.ava{width:38px;height:38px;border-radius:50%;flex:0 0 38px;
+  background:linear-gradient(140deg,#e9cdb2,#c8a184 65%,#b98f6f);display:grid;place-items:center;
+  color:#fff;font-family:var(--serif);font-size:17px;font-weight:600}
+.brand .n{font-weight:700;font-size:15.5px;letter-spacing:-.01em;line-height:1.25}
+.brand .s{font-size:11.5px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;
+  font-size:14.5px;color:var(--ink2);font-weight:550;transition:.14s}
+.nav-item svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.nav-item:hover{background:rgba(26,23,19,.045)}
+.nav-item.on{background:var(--card);box-shadow:var(--sh-sm);color:var(--ink);font-weight:650}
+.nav-item.on svg{opacity:1;color:var(--green)}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:2px}
+.side-note{padding:10px 12px 6px;font-size:11.5px;color:var(--muted);line-height:1.65;letter-spacing:0}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar-m{display:none}
+
+.content{max-width:1160px;width:100%;margin:0 auto;padding:34px 30px 80px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:26px;align-items:start}
+@media(max-width:1080px){.grid{grid-template-columns:1fr}.rail{display:none}}
+
+/* ---------- 今天 ---------- */
+.greet{margin:0 0 20px}
+.greet h1{font-size:26px;margin:0 0 6px;letter-spacing:-.025em;font-weight:700}
+.greet p{margin:0;color:var(--muted);font-size:14.5px}
+.greet .name{color:var(--green)}
+
+.hero{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh);overflow:hidden}
+.hero-top{padding:24px 26px 0}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-bottom:14px;letter-spacing:.02em}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:650}
+.chip.rec{background:var(--green-soft);color:var(--green);border:1px solid var(--green-line)}
+.chip.mine{background:var(--amber-soft);color:var(--amber);border:1px solid #f0ddc2}
+.hero h2{font-size:25px;line-height:1.4;margin:0 0 12px;letter-spacing:-.02em;font-weight:700}
+.hero .why{font-family:var(--serif);font-size:16px;line-height:1.85;color:var(--ink2);margin:0 0 20px;max-width:60ch}
+.hero-actions{display:flex;gap:9px;flex-wrap:wrap;padding:0 26px 24px}
+.hero-actions .btn-dark{flex:0 0 auto}
+.hero.done .hero-actions,.hero.rest .hero-actions{display:none}
+.state-note{display:none;margin:0 26px 22px;padding:13px 15px;border-radius:12px;font-size:14px;line-height:1.7}
+.hero.done .state-note.ok{display:block;background:var(--green-soft);color:#155e50;border:1px solid var(--green-line)}
+.hero.rest .state-note.rest{display:block;background:var(--amber-soft);color:#8a5622;border:1px solid #f2e0c8}
+.hero-foot{border-top:1px solid var(--line2);background:#fdfbf6;padding:13px 26px;
+  display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.hero-foot b{color:var(--ink2);font-weight:600}
+
+/* 换一件 */
+.swap{margin:0 26px 22px;border:1px solid var(--line);border-radius:14px;background:#fffdfa;overflow:hidden}
+.swap-head{padding:12px 16px;border-bottom:1px solid var(--line2);font-size:13px;color:var(--muted);
+  display:flex;justify-content:space-between;align-items:center;background:#fdfbf6}
+.swap-item{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-bottom:1px solid var(--line2);
+  width:100%;text-align:left;transition:.14s}
+.swap-item:last-child{border-bottom:0}
+.swap-item:hover{background:#fbf8f2}
+.swap-item .t{flex:1;min-width:0}
+.swap-item b{display:block;font-size:14.5px;font-weight:600;margin-bottom:2px}
+.swap-item span{font-size:12.5px;color:var(--muted)}
+.swap-item .go{color:var(--green);font-size:13px;font-weight:600;white-space:nowrap;margin-top:2px}
+
+/* 知夏说 */
+.say{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:20px 22px;box-shadow:var(--sh);display:flex;gap:14px}
+.say .ava{width:34px;height:34px;flex:0 0 34px;font-size:15px}
+.say .body{flex:1;min-width:0}
+.say .head{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
+.say .head b{font-size:13.5px}
+.say .head span{font-size:12px;color:var(--muted)}
+.say blockquote{font-family:var(--serif);font-size:16.5px;line-height:1.9;color:var(--ink2);margin:0}
+.say .src{margin-top:11px;font-size:12px;color:var(--muted);padding-top:11px;border-top:1px dashed var(--line2)}
+
+/* 快捷输入 */
+.quick{margin-top:18px;display:flex;gap:9px;background:var(--card);border:1px solid var(--line);
+  border-radius:15px;padding:8px 9px 8px 15px;box-shadow:var(--sh-sm)}
+.quick input{flex:1;min-width:0;border:0;background:transparent;padding:9px 0}
+.quick input:focus{outline:none}
+.quick input::placeholder{color:#a9a196}
+
+/* 右栏 */
+.rail .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px;box-shadow:var(--sh-sm)}
+.rail .box+.box{margin-top:14px}
+.rail h3{margin:0 0 13px;font-size:12.5px;font-weight:650;color:var(--muted);letter-spacing:.05em}
+.ring-wrap{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.ring{width:52px;height:52px;flex:0 0 52px;border-radius:50%;
+  background:conic-gradient(var(--green) 0deg 120deg, #ebe5da 120deg 360deg);
+  display:grid;place-items:center;position:relative}
+.ring::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--card)}
+.ring b{position:relative;z-index:1;font-size:14px;font-weight:700}
+.ring-wrap .txt{font-size:12.5px;color:var(--muted);line-height:1.55}
+.ring-wrap .txt b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+.todo{list-style:none;padding:0;margin:0;font-size:13.5px}
+.todo li{display:flex;gap:9px;padding:8px 0;color:var(--ink2);border-bottom:1px dashed var(--line2);line-height:1.5}
+.todo li:last-child{border:0;padding-bottom:0}
+.todo .tick{width:16px;height:16px;border-radius:5px;border:1.5px solid #d3cbbc;flex:0 0 16px;margin-top:2px}
+.todo li.done{color:var(--muted)}
+.todo li.done .tick{background:var(--green);border-color:var(--green);position:relative}
+.todo li.done .tick::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;
+  border:1.6px solid #fff;border-top:0;border-left:0;transform:rotate(42deg)}
+.fact{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:7px 0;border-bottom:1px dashed var(--line2)}
+.fact:last-child{border:0;padding-bottom:0}
+.fact span{color:var(--muted)}
+.fact b{font-weight:600;color:var(--ink2)}
+
+/* ---------- 发展规划 ---------- */
+.phead{margin:0 0 20px}
+.phead h1{font-size:25px;margin:0 0 8px;letter-spacing:-.025em}
+.phead p{margin:0;color:var(--ink2);font-family:var(--serif);font-size:15.5px;line-height:1.8;max-width:62ch}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh-sm);
+  margin-bottom:12px;overflow:hidden;transition:.16s}
+.pcard:hover{border-color:#ded5c7;box-shadow:var(--sh)}
+.pcard-head{display:flex;gap:14px;align-items:flex-start;padding:19px 20px;width:100%;text-align:left}
+.pcard-head .idx{width:28px;height:28px;border-radius:9px;background:var(--line2);color:#6d6459;
+  display:grid;place-items:center;font-size:13px;font-weight:700;flex:0 0 28px;margin-top:1px}
+.pcard-head .t{flex:1;min-width:0}
+.pcard-head h3{margin:0 0 4px;font-size:16.5px;font-weight:650;letter-spacing:-.012em;line-height:1.45}
+.pcard-head p{margin:0;color:var(--muted);font-size:13.5px}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.pill.open{background:var(--line2);color:#6d6459}
+.pill.keep{background:var(--green-soft);color:var(--green)}
+.pill.drop{background:#f1ece3;color:#a49a8c;text-decoration:line-through}
+.pill.tune{background:var(--amber-soft);color:var(--amber)}
+.pcard-body{display:none;padding:0 20px 18px 62px;border-top:1px solid var(--line2)}
+.pcard.open .pcard-body{display:block}
+.note{font-family:var(--serif);font-size:14.5px;line-height:1.85;color:var(--ink2);
+  background:#fbf7f0;border-left:2px solid #e3d7c4;border-radius:0 10px 10px 0;padding:12px 15px;margin:16px 0 4px}
+.note b{color:var(--green);font-family:var(--sans);font-size:12.5px;display:block;margin-bottom:4px;letter-spacing:.03em}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:15px 24px;margin:16px 0 0}
+@media(max-width:680px){.facts{grid-template-columns:1fr}}
+.facts dt{font-size:12px;color:var(--muted);margin-bottom:3px;letter-spacing:.03em}
+.facts dd{margin:0;font-size:14.5px;line-height:1.6}
+.basis{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line2)}
+.basis h4{margin:0 0 8px;font-size:12px;color:var(--muted);font-weight:650;letter-spacing:.05em}
+.basis ul{margin:0;padding:0;list-style:none;font-size:13.5px;color:var(--ink2)}
+.basis li{padding:7px 0 7px 17px;position:relative;line-height:1.65}
+.basis li::before{content:"";position:absolute;left:0;top:14px;width:5px;height:5px;border-radius:50%;background:#d3cabc}
+.basis li em{font-style:normal;color:var(--muted);font-size:12.5px;display:block;margin-top:2px}
+.pcard-actions{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+
+/* ---------- 聊聊 ---------- */
+.chat{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh);
+  display:flex;flex-direction:column;height:calc(100vh - 130px);min-height:520px;overflow:hidden}
+.chat-head{padding:15px 20px;border-bottom:1px solid var(--line2);display:flex;align-items:center;gap:11px}
+.chat-head .n{font-weight:650;font-size:15px}
+.chat-head .s{font-size:12px;color:var(--muted)}
+.chat-prog{margin-left:auto;display:flex;align-items:center;gap:9px;font-size:12px;color:var(--muted)}
+.bar{width:84px;height:5px;border-radius:3px;background:#ece6db;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--green);transition:width .35s ease}
+.log{flex:1;overflow-y:auto;padding:20px 20px 8px;display:flex;flex-direction:column;justify-content:flex-end;
+  gap:14px;background:linear-gradient(180deg,#fdfbf7,#fbf8f2)}
+.msg{max-width:80%;flex:0 0 auto;display:flex;gap:9px}
+.msg.bot{align-self:flex-start}
+.msg.bot .ava{width:30px;height:30px;flex:0 0 30px;font-size:13px;margin-top:2px}
+.msg.me{align-self:flex-end;justify-content:flex-end}
+.bub{padding:12px 15px;border-radius:15px;font-size:14.5px;line-height:1.75}
+.msg.bot .bub{background:#fffdfa;border:1px solid var(--line);border-top-left-radius:5px;box-shadow:var(--sh-sm)}
+.msg.me .bub{background:var(--dark);color:#fff;border-top-right-radius:5px}
+.bub p{margin:0 0 7px}
+.bub p:last-child{margin:0}
+.bub .warm{font-family:var(--serif);font-size:15.5px;line-height:1.9}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.opt{border:1px solid var(--line);background:#fffdfa;border-radius:11px;padding:8px 14px;font-size:14px;
+  transition:.14s;text-align:left}
+.opt:hover{border-color:var(--green);background:#f6fbf9;color:var(--green)}
+.skip{font-size:12.5px;color:#a49a8c;text-decoration:underline;text-underline-offset:3px;
+  margin-top:11px;display:block;width:max-content}
+.typing{display:flex;gap:4px;padding:4px 2px}
+.typing i{width:6px;height:6px;border-radius:50%;background:#c9c0b2;animation:bounce 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}
+.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.chat-foot{border-top:1px solid var(--line2);padding:13px 16px;display:flex;gap:9px;background:var(--card)}
+.chat-foot input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:#fdfbf7}
+.chat-foot input:focus{outline:2px solid #d8ece5;border-color:var(--green)}
+
+/* ---------- 更多 ---------- */
+.more-box{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh-sm);overflow:hidden}
+.more-row{display:flex;align-items:center;gap:13px;padding:16px 18px;border-bottom:1px solid var(--line2);width:100%;text-align:left}
+.more-row:last-child{border:0}
+.more-row:hover{background:#fdfbf6}
+.more-row .ic{width:34px;height:34px;border-radius:10px;background:var(--line2);display:grid;place-items:center;
+  flex:0 0 34px;color:#7a7166}
+.more-row .ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.more-row .t{flex:1;min-width:0}
+.more-row b{display:block;font-size:14.5px;font-weight:600}
+.more-row span{font-size:12.5px;color:var(--muted)}
+.more-row .arrow{color:#c3b9aa}
+.foot-note{color:var(--muted);font-size:12.5px;margin-top:16px;line-height:1.7}
+
+/* ---------- 移动端 ---------- */
+.tabbar{display:none}
+@media(max-width:900px){
+  .side{display:none}
+  .content{padding:22px 16px 96px}
+  .greet h1{font-size:21px}
+  .hero h2{font-size:20px}
+  .hero .why{font-size:15px}
+  .hero-actions .btn{flex:1 1 auto}
+  .hero-footer{flex-direction:column}
+  .hero-foot{flex-direction:column;align-items:flex-start;gap:6px}
+  .pcard-head{padding:16px}
+  .pcard-body{padding:0 16px 16px 16px}
+  .chat{height:calc(100vh - 150px);border-radius:16px}
+  .msg{max-width:88%}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;
+    background:rgba(255,253,250,.97);border-top:1px solid var(--line);
+    backdrop-filter:blur(12px);padding:7px 6px calc(7px + env(safe-area-inset-bottom))}
+  .tabbar button{flex:1;padding:6px 0;font-size:11px;color:var(--muted);display:flex;flex-direction:column;
+    align-items:center;gap:4px;font-weight:600}
+  .tabbar button.on{color:var(--green)}
+  .tabbar svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+}
+
+/* ---------- 信息卡（专业、克制） ---------- */
+.qcard{align-self:stretch;background:#fff;border:1px solid #e4dccf;border-radius:14px;
+  padding:18px 20px 16px;margin:4px 0 4px 39px;max-width:520px;box-shadow:0 1px 2px rgba(26,23,19,.05)}
+@media(max-width:900px){.qcard{margin-left:0;max-width:none}}
+.qtop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.qnum{font:600 11.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#a2968a;letter-spacing:.08em}
+.qcat{font-size:11.5px;color:#7b746a;background:#f5f1ea;border-radius:5px;padding:2px 7px;letter-spacing:.04em}
+.qtitle{font-size:17px;font-weight:650;margin:0 0 5px;letter-spacing:-.01em;line-height:1.45}
+.qhint{font-size:13px;color:#7b746a;margin:0 0 14px;line-height:1.6}
+.qopts{display:flex;flex-direction:column;gap:1px;border:1px solid #eae3d8;border-radius:10px;overflow:hidden}
+.qopt{display:flex;align-items:center;gap:10px;padding:11px 13px;background:#fffdfa;
+  font-size:14.5px;text-align:left;transition:.12s;border-bottom:1px solid #f1ece3}
+.qopt:last-child{border-bottom:0}
+.qopt:hover{background:#f8f5ef}
+.qradio{width:15px;height:15px;border-radius:50%;border:1.5px solid #cfc5b6;flex:0 0 15px}
+.qopt.on{background:#f0f7f4}
+.qopt.on .qradio{border-color:#1d6b5a;background:#1d6b5a;box-shadow:inset 0 0 0 3px #fff}
+.qwrite{font-size:12.5px;color:#8a8175;margin-top:11px;text-decoration:underline;
+  text-underline-offset:3px;text-decoration-color:#d3caba}
+.qown{display:flex;gap:8px;margin-top:10px}
+.qown input{flex:1;min-width:0;border:1px solid #e4dccf;border-radius:9px;padding:8px 11px;font-size:14px;background:#fffdfa}
+.qown input:focus{outline:2px solid #d8ece5;border-color:#1d6b5a}
+.qdone{align-self:stretch;margin:2px 0 2px 39px;display:flex;align-items:center;gap:10px;
+  padding:9px 14px;background:#faf7f1;border:1px dashed #e4dccf;border-radius:11px;font-size:13.5px;max-width:520px}
+@media(max-width:900px){.qdone{margin-left:0;max-width:none}}
+.qdone span{color:#7b746a;font-size:12px;min-width:56px}
+.qdone b{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qdone i{font-style:normal;font-size:11.5px;color:#1d6b5a;background:#e6f1ed;border-radius:99px;padding:2px 8px}
+.swap-write{display:flex;gap:8px;padding:13px 16px;background:#fdfbf6;border-top:1px solid #f1ece3}
+.swap-write input{flex:1;min-width:0;border:1px solid #e4dccf;border-radius:9px;padding:8px 11px;font-size:14px;background:#fff}
+.swap-write input:focus{outline:2px solid #d8ece5;border-color:#1d6b5a}
+
+.empty-box{background:#fffdfa;border:1px dashed #e4dccf;border-radius:14px;padding:22px;color:#7b746a;font-size:14px;text-align:center}
+.file-list{background:#fffdfa;border:1px solid #e4dccf;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(26,23,19,.04)}
+.file-row{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid #f1ece3;font-size:14px}
+.file-row:last-child{border-bottom:0}
+.file-row .fl{color:#7b746a;font-size:12.5px;width:86px;flex:0 0 86px;line-height:1.4}
+.file-row .fv{flex:1;min-width:0}
+.file-row .fs{font-size:11.5px;color:#a2968a;white-space:nowrap}
+.file-row .fs.mine{color:#1d6b5a;background:#e6f1ed;border-radius:99px;padding:2px 8px}
+.file-add{display:flex;gap:9px;margin-top:12px}
+.file-add input{flex:1;min-width:0;border:1px solid #e4dccf;border-radius:11px;padding:11px 14px;background:#fffdfa}
+.file-add input:focus{outline:2px solid #d8ece5;border-color:#1d6b5a}
+
+.file-row .fr{display:flex;gap:4px;opacity:0;transition:.12s}
+.file-row:hover .fr{opacity:1}
+.mini{font-size:12px;color:#7b746a;padding:3px 8px;border-radius:7px;border:1px solid #eae3d8;background:#fffdfa}
+.mini:hover{color:#1d6b5a;border-color:#c9e2da;background:#f6fbf9}
+.mini.del:hover{color:#9a4b52;border-color:#efd3d6;background:#fdf5f6}
+@media(hover:none){.file-row .fr{opacity:1}}
+.file-note{font-size:12px;color:#a2968a;margin-top:10px;line-height:1.6}
+</style>
+</head>
+<body>
+
+<div class="proto"><b>可点击原型 v7</b> · 数据是假的 · 重点看：行为记录开关、行为日志存成 wiki 页面</div>
+
+<!-- ================= 邀请码 ================= -->
+<section id="gate" class="gate">
+  <div class="gate-card">
+    <div class="ava-lg" data-initial>知</div>
+    <h1>知夏</h1>
+    <p class="who">陪你把毕业这几年想清楚</p>
+    <blockquote>“毕业那年我投了八十多份简历，进过三次终面，最后一份没拿到。<br>那段时间没人问我'你还好吗'，都在问'你打算怎么办'。”</blockquote>
+    <form class="field" onsubmit="enter(event)">
+      <input id="code" placeholder="邀请码" autocomplete="off">
+      <button class="btn btn-dark" type="submit">进来</button>
+    </form>
+    <p style="margin:16px 0 0"><button class="linkish" onclick="enter()">先随便看看</button></p>
+  </div>
+</section>
+
+<!-- ================= 应用 ================= -->
+<div id="app" class="app" hidden>
+
+  <aside class="side">
+    <div class="brand">
+      <div class="ava" data-initial>知</div>
+      <div><div class="n" data-name>知夏</div><div class="s">成长学姐</div></div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item on" data-go="today">
+        <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>今天
+      </button>
+      <button class="nav-item" data-go="plan">
+        <svg viewBox="0 0 24 24"><path d="M4 18V6"/><path d="M4 18h16"/><path d="M8 14l4-5 3 3 3-5"/></svg>发展规划
+      </button>
+      <button class="nav-item" data-go="chat">
+        <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>聊聊
+      </button>
+    </nav>
+    <div class="side-foot">
+      <button class="nav-item" data-go="more">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>更多
+      </button>
+      <p class="side-note"><span data-name>知夏</span>不做心理诊断，也不替你做决定。</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="content">
+
+      <!-- ---------- 今天 ---------- -->
+      <section id="today">
+        <div class="greet">
+          <h1 id="greetTitle">下午好</h1>
+          <p>今天不着急，一件事做完就行。</p>
+        </div>
+
+        <div class="grid">
+          <div>
+            <div class="hero" id="hero">
+              <div class="hero-top">
+                <div class="eyebrow">
+                  <span id="taskChip" class="chip rec">我建议的</span>
+                  <span>12 月 3 日 · 周三</span>
+                </div>
+                <h2 id="taskTitle">投 5 个不同梯度的岗位，把反馈记下来</h2>
+                <p class="why" id="taskWhy">你现在手上 0 个 offer。投得太少就下“我不适合”的结论，这个结论站不住脚。先把 5 份投出去，我们看反馈说话。</p>
+              </div>
+
+              <div class="hero-actions">
+                <button class="btn btn-dark" onclick="done()">做完了</button>
+                <button class="btn" onclick="openSwap()">换一件</button>
+                <button class="btn btn-ghost" onclick="rest()">今天不想动</button>
+              </div>
+
+              <div class="state-note ok">✓ 做完了。明天这件事我换成“给投过的岗位做一次复盘”，晚上再跟你聊。</div>
+              <div class="state-note rest">行，那今天就不动。<br>我把这件事挪到明天，不强求。但明天出现的时候，还是要露个面。</div>
+
+              <div class="swap" id="swap" hidden>
+                <div class="swap-head">
+                  <span>这几件都可以，你挑一件</span>
+                  <button class="linkish" onclick="closeSwap()">收起</button>
+                </div>
+                <button class="swap-item" onclick="pick('t0')">
+                  <div class="t"><b>投 5 个不同梯度的岗位，把反馈记下来 <span class="chip rec" style="margin-left:6px">我建议</span></b>
+                  <span>3–5 小时 · 可逆 · 拿到真实市场信号</span></div>
+                  <span class="go">选这件</span>
+                </button>
+                <button class="swap-item" onclick="pick('t1')">
+                  <div class="t"><b>把每月真实支出算清楚</b>
+                  <span>30 分钟 · 只要算一次 · 决定你能不能全职备考</span></div>
+                  <span class="go">选这件</span>
+                </button>
+                <button class="swap-item" onclick="pick('t2')">
+                  <div class="t"><b>查清目标岗位的三条硬条件</b>
+                  <span>1 小时 · 专业/学历/基层经历，缺一条就换岗</span></div>
+                  <span class="go">选这件</span>
+                </button>
+                <button class="swap-item" onclick="pick('t3')">
+                  <div class="t"><b>找 1 位从业者问 3 个具体问题</b>
+                  <span>30 分钟 · 要拿到能核对的事实，不是感受</span></div>
+                  <span class="go">选这件</span>
+                </button>
+                <div class="swap-write">
+                  <input id="ownTask" placeholder="或者，你自己写一件…" onkeydown="if(event.key==='Enter')ownTask()">
+                  <button class="btn btn-sm" onclick="ownTask()">就用这件</button>
+                </div>
+              </div>
+
+              <div class="hero-foot">
+                <span>预计 <b id="taskCost">3–5 小时</b> · 谁验证：<b id="taskVerify">投递记录表</b><span id="taskDue"></span></span>
+                <button class="linkish" onclick="go('plan')">这件事从哪来的</button>
+              </div>
+            </div>
+
+            <div class="say">
+              <div class="ava" data-initial>知</div>
+              <div class="body">
+                <div class="head"><b data-name-say>知夏说</b><span>· 回你昨天那句</span></div>
+                <blockquote>“家里让我回县城考公，可我怕考不上还耽误两年”。<br>这句话我记下了。<br>我们把它拆开算：你手上能撑 3 个月，每月还要给家里 2000，全职备考撑不过 4 个月。<br>所以先别二选一，让它俩并行。</blockquote>
+                <div class="src">依据：2026 年度国考公告（官方）· 你填的现实条件</div>
+              </div>
+            </div>
+
+            <div class="quick">
+              <input id="quickInput" placeholder="想跟我说点什么…" onkeydown="if(event.key==='Enter')quick()">
+              <button class="btn btn-dark btn-sm" onclick="quick()">说</button>
+            </div>
+          </div>
+
+          <aside class="rail">
+            <div class="box">
+              <h3>这周</h3>
+              <div class="ring-wrap">
+                <div class="ring"><b>1/3</b></div>
+                <div class="txt"><b>还剩两件</b>做完一件，我这边就轻一点</div>
+              </div>
+              <ul class="todo">
+                <li class="done"><span class="tick"></span>算清每月真实支出</li>
+                <li><span class="tick"></span>投 5 个岗位并记录</li>
+                <li><span class="tick"></span>问 1 位从业者 3 个问题</li>
+              </ul>
+            </div>
+            <div class="box">
+              <h3>你的现实条件</h3>
+              <div class="fact"><span>缓冲</span><b>3 个月</b></div>
+              <div class="fact"><span>每月给家里</span><b>2000</b></div>
+              <div class="fact"><span>应届身份</span><b>快到期</b></div>
+              <div class="fact"><span>手上 offer</span><b>0 个</b></div>
+              <button class="linkish" style="margin-top:11px;display:inline-block" onclick="go('plan')">看全部</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ---------- 发展规划 ---------- -->
+      <section id="plan" hidden>
+        <div class="phead">
+          <h1>发展规划</h1>
+          <p>三条路，代价我都写在里面了。你先看，别急着选。选哪条都行，选完告诉我为什么。</p>
+        </div>
+        <div id="planList"></div>
+      </section>
+
+      <!-- ---------- 聊聊 ---------- -->
+      <section id="chat" hidden>
+        <div class="chat">
+          <div class="chat-head">
+            <div class="ava" data-initial>知</div>
+            <div><div class="n" data-name>知夏</div><div class="s" id="chatMeta">在的，慢慢说</div></div>
+            <div class="chat-prog">
+              <span id="progText">建档 0/8</span>
+              <div class="bar"><i id="progBar"></i></div>
+            </div>
+          </div>
+          <div class="log" id="log"></div>
+          <div class="chat-foot">
+            <input id="chatInput" placeholder="说点什么，我都在…" onkeydown="if(event.key==='Enter')send()">
+            <button class="btn btn-dark" onclick="send()">发送</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 我的档案 ---------- -->
+      <section id="profile" hidden>
+        <div class="phead">
+          <h1>我的档案</h1>
+          <p>你答过的、你自己写过的，原样留在这儿。我不改写你的话。</p>
+        </div>
+        <div id="profileList"></div>
+      </section>
+
+      <!-- ---------- 行为记录 ---------- -->
+      <section id="behavior" hidden>
+        <div class="phead">
+          <h1>行为记录</h1>
+          <p>你改了哪条、删了哪条、哪题跳过，我都记着。这些只拿来调整我问你的方式，不给你贴标签。</p>
+        </div>
+        <div id="behaviorList"></div>
+        <p class="file-note">这些记录和你档案一起存成 wiki 页面，你随时能看、能搜。关掉开关就不再记录新的，已有的保留。</p>
+      </section>
+
+      <!-- ---------- 更多 ---------- -->
+      <section id="more" hidden>
+        <div class="phead">
+          <h1>更多</h1>
+          <p>日常用不到的都放这儿，省得占地方。</p>
+        </div>
+        <div class="more-box">
+          <button class="more-row" onclick="go('profile')">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
+            <span class="t"><b>我的档案</b><span>你答过的、你自己写的，都在这里</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row" onclick="go('behavior')">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg></span>
+            <span class="t"><b>行为记录</b><span>你改过什么、删过什么、跳过什么</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row" onclick="toggleBehavior()">
+            <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg></span>
+            <span class="t"><b>记录我的操作</b><span id="behaviorRow">已开启：用来调整问你的方式</span></span>
+            <span class="arrow" id="behaviorState">开</span>
+          </button>
+          <button class="more-row" onclick="renameMentor()">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M14 6l4 4"/></svg></span>
+            <span class="t"><b>怎么称呼她</b><span id="nameRow">现在叫：知夏</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row" onclick="alert('原型：导出 JSON')">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 19h16"/></svg></span>
+            <span class="t"><b>导出我的数据</b><span>全部记录，随时带走</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row" onclick="alert('原型：提醒设置')">
+            <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg></span>
+            <span class="t"><b>提醒时间</b><span>现在：每天 20:00，只提醒一次</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row" onclick="alert('原型：删除确认')">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M5 7h14"/><path d="M9 7V5h6v2"/><path d="M7 7l1 12h8l1-12"/></svg></span>
+            <span class="t"><b>删除我的数据</b><span>删掉就是真的删掉，不能恢复</span></span><span class="arrow">›</span>
+          </button>
+        </div>
+        <p class="foot-note"><span data-name>知夏</span>是陪你做决定的工具，不做心理诊断，也不承诺 offer 或上岸。<br>如果出现伤害自己的念头，请拨 12356，或者去最近医院的心理科。</p>
+      </section>
+
+    </div>
+  </div>
+
+  <nav class="tabbar">
+    <button class="on" data-go="today"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>今天</button>
+    <button data-go="plan"><svg viewBox="0 0 24 24"><path d="M4 18V6"/><path d="M4 18h16"/><path d="M8 14l4-5 3 3 3-5"/></svg>发展规划</button>
+    <button data-go="chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>聊聊</button>
+    <button data-go="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>更多</button>
+  </nav>
+</div>
+<script>
+/* ======================= 数据 ======================= */
+const TASKS = {
+  t0:{chip:'我建议的', cls:'rec', title:'投 5 个不同梯度的岗位，把反馈记下来',
+      why:'你现在手上 0 个 offer。投得太少就下“我不适合”的结论，这个结论站不住脚。先把 5 份投出去，我们看反馈说话。',
+      cost:'3–5 小时', verify:'投递记录表'},
+  t1:{chip:'你自己选的', cls:'mine', title:'把每月真实支出算清楚',
+      why:'这件你一定做得完。做完很多事会变清楚，能不能全职备考，全看这个数。',
+      cost:'30 分钟', verify:'银行流水对一遍'},
+  t2:{chip:'你自己选的', cls:'mine', title:'查清目标岗位的三条硬条件',
+      why:'专业、学历、基层经历，缺一条这条路上这一年就白费。先查清楚再决定要不要投入。',
+      cost:'1 小时', verify:'岗位表原文'},
+  t3:{chip:'你自己选的', cls:'mine', title:'找 1 位从业者问 3 个具体问题',
+      why:'你要的是能核对的事实，不是“感觉还行”。三个问题就够，问完这一行什么样子你就知道了。',
+      cost:'30 分钟', verify:'聊天记录里三条事实'}
+};
+
+const PLANS = [
+  { id:'p1', title:'先扩大投递面，用真实反馈校准方向', one:'手上没有 offer，先拿到市场信号',
+    status:'open',
+    fit:'还没有 offer；文科背景，需要先拿到市场信号',
+    first:'本周投 5 个不同梯度的岗位，记录每一份的反馈类型（无回复 / 拒 / 面）',
+    window:'4–8 周', cost:'时间为主，金钱成本低', back:'可逆',
+    quit:'连续 20 份没有任何面试反馈，说明简历或方向有问题，先修简历再投',
+    note:'别还没试就给自己下结论。先投。投到 20 份我们再看数据。',
+    basis:[['你的现实条件：0 个 offer、缓冲 3 个月','来自你填写的回答'],
+           ['投递量与回复率的关系，现在知识库里没有直接数据','这条我拿不准，先不当作事实']]},
+  { id:'p2', title:'把考公当一条并行线，但设死线', one:'考公可行，但要用死线控制成本',
+    status:'tune',
+    fit:'在考虑考公；缓冲 3 个月，无法全职备考',
+    first:'查清目标岗位的专业、学历、基层经历三条硬条件，缺一条就换岗',
+    window:'下一次省考 / 国考报名前', cost:'备考期无法全职工作；机会成本随缓冲月数上升',
+    back:'时间不可逆',
+    quit:'连续两次未进面，或缓冲低于 3 个月，转回就业线',
+    note:'考公我不劝你放弃，但要设个死线。不然三年过去，你很难说清这三年换来了什么。',
+    basis:[['市（地）级及以下机构主要招应届毕业生；艰苦边远县乡机关最低服务 5 年，未满不得交流到上级机关','来源：2026 年度国考公告（官方）'],
+           ['报考年龄一般 18–38 周岁，应届硕博放宽到 43 周岁，需大专及以上学历','来源：2026 年度国考公告（官方）']]},
+  { id:'p3', title:'用应届身份再冲一次校招', one:'身份快到期，这个窗口关掉就不补',
+    status:'open',
+    fit:'应届身份快到期；缓冲 3 个月',
+    first:'列出仍接受本届毕业生的岗位，逐个确认截止时间',
+    window:'应届身份失效前', cost:'放弃社招的即时收入', back:'不可逆（身份过期不补）',
+    quit:'身份到期仍未拿到 offer，转社招',
+    note:'这条最急，过期不补。但急和适合是两回事，你想清楚再选。',
+    basis:[['2027 届校招在 2026 年 11 月已启动，毕业新生的决策窗口前移','来源：招聘平台公开信息'],
+           ['应届生求职准备已前置至大二、大三','来源：高校就业公开信息']]}
+];
+
+const STATUS = { open:['还在考虑','open'], keep:['就选这条','keep'], drop:['先放下了','drop'], tune:['想调整','tune'] };
+
+/* 八张信息卡：标题中立、说明客观、选项互斥、可自己写 */
+const CARDS = [
+  { id:'status', label:'就业状态', title:'你目前的就业状态',
+    hint:'用来判断校招、社招、考公三条入口哪条还开着。',
+    opts:['在读，半年内毕业','在读，一年以后毕业','已毕业，尚未就业','在职，想看机会','在职，想转行','全职备考，暂不找工作','自由职业 / 灵活就业'],
+    react:{'在读，半年内毕业':['还在读啊。','那我们聊的是毕业前怎么定。'],
+           '在读，一年以后毕业':['时间还早。','今天先把方向摸清楚，不着急定。'],
+           '已毕业，尚未就业':['毕业之后这段时间挺难的。','别人一见你就问在干嘛。'],
+           '在职，想看机会':['在职找，压力小一点。'],
+           '在职，想转行':['转行要看的不是勇气，是能不能接受降薪和重新做新人。'],
+           '全职备考，暂不找工作':['嗯。那账得先算清楚。'],
+           '自由职业 / 灵活就业':['收入不固定，那现金流这条我们得更仔细看。']} },
+  { id:'edu', label:'学历', title:'最高学历',
+    hint:'部分岗位对学历有硬性门槛，这一项决定可投范围。',
+    opts:['高中及以下','专科','本科（普通院校）','本科（双一流 / 985 / 211）','硕士及以上','在读，尚未取得'],
+    react:{'高中及以下':['能投的岗位确实少，但不是没有。','技术类、销售类有些只看能力。'],
+           '专科':['有些岗位会卡这一条。','绕不过去的我不劝你，能绕的我告诉你。'],
+           '本科（普通院校）':['最常见的一档。'],
+           '本科（双一流 / 985 / 211）':['这一条能开不少门。'],
+           '硕士及以上':['学历这块你不用操心。'],
+           '在读，尚未取得':['还没拿到，那按在读算。']} },
+  { id:'cash', label:'现金缓冲', title:'没有收入的情况下，手头现金能支撑多久',
+    hint:'决定你可以承受多长的空窗期与试错次数。',
+    opts:['不到 1 个月','1–3 个月','3–6 个月','6–12 个月','12 个月以上'],
+    react:{'不到 1 个月':['一个月。','那先保现金，别碰长周期的事。'],
+           '1–3 个月':['三个月以内。','不算宽裕。'],
+           '3–6 个月':['还行，够试一轮。'],
+           '6–12 个月':['比多数人宽裕。'],
+           '12 个月以上':['你有试错的本钱。']} },
+  { id:'family', label:'家庭经济', title:'家里的经济状况',
+    hint:'影响你可支配现金，以及能否承受低收入起步。',
+    opts:['需要我每月补贴家里','家里需要长期负担（医疗、房贷等）','各自独立，互不补贴','家里能支持我一段时间'],
+    react:{'需要我每月补贴家里':['那你的余地会窄一些。','这是事实，跟你够不够努力没关系。'],
+           '家里需要长期负担（医疗、房贷等）':['这条最沉。','它会把你的可选项压缩得很厉害。'],
+           '各自独立，互不补贴':['没负担，好。'],
+           '家里能支持我一段时间':['有后盾。','但别当成没期限的。']} },
+  { id:'fresh', label:'应届身份', title:'应届毕业生身份状态',
+    hint:'校招、部分公考岗位、落户政策都以这一条为前提。',
+    opts:['有效，尚未使用','半年内到期','已失效','不确定，需要查'],
+    react:{'有效，尚未使用':['这条还值钱。'],
+           '半年内到期':['这条最急。'],
+           '已失效':['那按社招来算。'],
+           '不确定，需要查':['学信网能查到确切日期。','这条别猜。']} },
+  { id:'offer', label:'在手 offer', title:'目前手上的 offer 数量',
+    hint:'决定现在是“选择”问题还是“获取”问题。',
+    opts:['0 个','1 个','2 个','3 个及以上','有口头意向，还没发正式 offer'],
+    react:{'0 个':['现在这个行情，正常。'],
+           '1 个':['有一个垫底，说话就有底气。'],
+           '2 个':['可以挑了。'],
+           '3 个及以上':['是你在挑。'],
+           '有口头意向，还没发正式 offer':['口头的不算数。','等书面 offer 到手再谈别的。']} },
+  { id:'exam', label:'考公进度', title:'公务员 / 事业单位备考进度',
+    hint:'影响是否需要为它预留时间窗与现金。',
+    opts:['未开始，只在考虑','正在备考','考过，未上岸','已进面，等结果','不考虑'],
+    react:{'未开始，只在考虑':['先别急着投入。'],
+           '正在备考':['那我们得给它定个截止时间。'],
+           '考过，未上岸':['差在哪一环，得单独看。'],
+           '已进面，等结果':['那这段时间先别做别的决定。'],
+           '不考虑':['那就把力气全放在就业上。']} },
+  { id:'city', label:'地域', title:'地域上的限制',
+    hint:'影响可投岗位池大小，以及是否需要异地成本。',
+    opts:['只考虑本省 / 老家','可接受新一线','全国都可以','已锁定某个城市'],
+    react:{'只考虑本省 / 老家':['池子小一点，稳一些。'],
+           '可接受新一线':['选择面打开了。'],
+           '全国都可以':['池子最大。'],
+           '已锁定某个城市':['锁定具体城市的话，岗位池会窄，我们得看这座城市的行业结构。']} }
+];
+
+const REPLIES = [
+  '投出去五份，你就有第一条真实反馈了。现在缺的是这个。',
+  '「不适合」这个结论，得投到二十份才站得住。你还差得远。',
+  '先写一行：最坏会怎样。写完我陪你看一遍。'
+];
+
+/* ======================= 状态 ======================= */
+const st = { plan:{}, task:'t0', idx:0, reply:0, started:false, answers:{} };
+
+/* ======================= 路由 ======================= */
+function enter(e){
+  if(e) e.preventDefault();
+  document.getElementById('gate').hidden = true;
+  document.getElementById('app').hidden = false;
+  setGreet(); renderPlans(); go('today');
+}
+function setGreet(){
+  const h = new Date().getHours();
+  document.getElementById('greetTitle').textContent =
+    h < 6 ? '还没睡' : h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+}
+function go(name){
+  ['today','plan','chat','more','profile','behavior'].forEach(id=>{ document.getElementById(id).hidden = id !== name; });
+  if(name==='profile') renderProfile();
+  if(name==='behavior') renderBehavior();
+  document.querySelectorAll('[data-go]').forEach(el=>el.classList.toggle('on', el.dataset.go===name));
+  window.scrollTo({top:0});
+  if(name==='chat' && !st.started) startChat();
+}
+
+/* ======================= 今天 ======================= */
+function applyTask(id){
+  const t = TASKS[id];
+  document.getElementById('taskTitle').textContent = t.title;
+  document.getElementById('taskWhy').textContent = t.why;
+  document.getElementById('taskCost').textContent = t.cost;
+  document.getElementById('taskVerify').textContent = t.verify;
+  const dueEl = document.getElementById('taskDue');
+  if(dueEl) dueEl.textContent = t.due ? ' · 截止：' + t.due : ' · 截止：系统安排';
+  const chip = document.getElementById('taskChip');
+  chip.textContent = t.chip; chip.className = 'chip ' + t.cls;
+  document.getElementById('hero').classList.remove('done','rest');
+}
+function openSwap(){ document.getElementById('swap').hidden = false; }
+function closeSwap(){ document.getElementById('swap').hidden = true; }
+function pick(id){
+  st.task = id; applyTask(id); closeSwap();
+  logEvent('pick_task', {detail: TASKS[id].title});
+  if(id !== 't0') botSay(`好，那就这件。这是你挑的，我不劝。做完跟我说说管不管用。`);
+}
+function ownTask(){
+  const el = document.getElementById('ownTask');
+  const v = el.value.trim();
+  if(!v){ el.focus(); return; }
+  el.value = '';
+  const due = new Date(Date.now() + 7*864e5).toISOString().slice(0,10);
+  TASKS.own = { chip:'你自己写的', cls:'mine', title:v,
+                why:'这是你自己定的。截止日我替你定在 7 天后，不是不信任你，是研究里自设的期限往往比外部给的松。',
+                cost:'你估的时间', verify:'你自己', due };
+  applyTask('own'); closeSwap();
+  logEvent('pick_task', {detail: '自己写：' + v});
+  botSay('记下了。这件事你自己定，我按你的来。');
+}
+function done(){
+  logEvent('task_done', {detail: TASKS[st.task].title});
+  document.getElementById('hero').classList.add('done'); closeSwap();
+  botSay('做完了，好。明天我把它换成「给投过的岗位做一次复盘」，晚上聊。');
+}
+function rest(){
+  logEvent('task_rest', {detail: TASKS[st.task].title});
+  document.getElementById('hero').classList.add('rest'); closeSwap();
+  botSay('行，今天不动。我挪到明天，不催你。但明天它还会出现。');
+}
+function quick(){
+  const el = document.getElementById('quickInput');
+  const v = el.value.trim(); if(!v) return; el.value = '';
+  go('chat');
+  setTimeout(()=>{ meSay(v); think(()=>botSay(REPLIES[st.reply++ % REPLIES.length])); }, 350);
+}
+
+/* ======================= 发展规划 ======================= */
+function renderPlans(){
+  document.getElementById('planList').innerHTML = PLANS.map((p,i)=>{
+    const s = st.plan[p.id] || p.status; const [label, cls] = STATUS[s];
+    return `
+    <article class="pcard" id="card-${p.id}">
+      <button class="pcard-head" onclick="toggle('${p.id}')">
+        <span class="idx">${i+1}</span>
+        <span class="t"><h3>${p.title}</h3><p>${p.one}</p></span>
+        <span class="pill ${cls}">${label}</span>
+      </button>
+      <div class="pcard-body">
+        <div class="note"><b>知夏的话</b>${p.note}</div>
+        <dl class="facts">
+          <div><dt>适合谁</dt><dd>${p.fit}</dd></div>
+          <div><dt>第一步</dt><dd>${p.first}</dd></div>
+          <div><dt>时间窗</dt><dd>${p.window}</dd></div>
+          <div><dt>代价</dt><dd>${p.cost}</dd></div>
+          <div><dt>能退回来吗</dt><dd>${p.back}</dd></div>
+          <div><dt>什么时候该放弃</dt><dd>${p.quit}</dd></div>
+        </dl>
+        <div class="basis"><h4>依据</h4>
+          <ul>${p.basis.map(([t,s])=>`<li>${t}<em>${s}</em></li>`).join('')}</ul>
+        </div>
+        <div class="pcard-actions">
+          <button class="btn btn-green btn-sm" onclick="setPlan('${p.id}','keep')">就选这条</button>
+          <button class="btn btn-sm" onclick="setPlan('${p.id}','tune')">想调整</button>
+          <button class="btn btn-sm" onclick="setPlan('${p.id}','drop')">先放下</button>
+        </div>
+      </div>
+    </article>`;
+  }).join('');
+}
+function toggle(id){ document.getElementById('card-'+id).classList.toggle('open'); }
+function setPlan(id, s){
+  st.plan[id] = s; renderPlans();
+  document.getElementById('card-'+id).classList.add('open');
+  const m = { keep:'行，那这条当主线。我排进这周。',
+              tune:'想调整是好事，说明你在看细节了。哪里不合适？',
+              drop:'放下了就放下，不用愧疚。看别的。' };
+  botSay(m[s]);
+}
+
+/* ======================= 聊聊 ======================= */
+const log = document.getElementById('log');
+const A = () => '<div class="ava" data-initial>知</div>';
+
+function botSay(html){
+  const w = document.createElement('div');
+  w.className = 'msg bot';
+  w.innerHTML = A() + `<div class="bub"><div class="warm">${html}</div></div>`;
+  log.appendChild(w);
+  log.scrollTop = log.scrollHeight;
+  return w;
+}
+function meSay(t){
+  const w = document.createElement('div');
+  w.className = 'msg me';
+  w.innerHTML = `<div class="bub">${t}</div>`;
+  log.appendChild(w);
+  log.scrollTop = log.scrollHeight;
+}
+function think(fn, ms){
+  const w = document.createElement('div');
+  w.className = 'msg bot';
+  w.innerHTML = A() + `<div class="bub"><div class="typing"><i></i><i></i><i></i></div></div>`;
+  log.appendChild(w); log.scrollTop = log.scrollHeight;
+  setTimeout(()=>{ w.remove(); fn(); }, ms || 700);
+}
+
+/* 信息卡：专业、克制、可自己写 */
+function card(c, onDone){
+  const w = document.createElement('div');
+  w.className = 'qcard';
+  w.innerHTML = `
+    <div class="qtop">
+      <span class="qnum">${String(st.idx+1).padStart(2,'0')} / 08</span>
+      <span class="qcat">${c.label}</span>
+    </div>
+    <h4 class="qtitle">${c.title}</h4>
+    <p class="qhint">${c.hint}</p>
+    <div class="qopts">
+      ${c.opts.map(o=>`<button class="qopt" data-v="${o}"><span class="qradio"></span>${o}</button>`).join('')}
+    </div>
+    <button class="qwrite">以上都不准确，自己写</button>
+    <div class="qown" hidden>
+      <input placeholder="用一句话写清楚" maxlength="40">
+      <button class="btn btn-sm btn-dark">确认</button>
+    </div>`;
+  log.appendChild(w);
+  log.scrollTop = log.scrollHeight;
+
+  const finish = (val, isOwn) => {
+    st.answers[c.id] = val;
+    logEvent(isOwn ? 'write' : 'pick', {detail: c.label + '：' + val, chars: isOwn ? val.length : undefined});
+    saveAnswers();
+    st.idx++;
+    updateProgress();
+    // 卡片收成一行已记录
+    const done = document.createElement('div');
+    done.className = 'qdone';
+    done.innerHTML = `<span>${c.label}</span><b>${val}</b><i>已记录</i>`;
+    w.replaceWith(done);
+    const react = c.react ? c.react[val] : null;
+    if(react){
+      const lines = Array.isArray(react) ? react : [react];
+      lines.forEach((t,i)=> setTimeout(()=>botSay(t), i*520));
+      setTimeout(()=>{ onDone(); }, lines.length*520 + 420);
+    }else{
+      // 保留不接话的分支，留给后续调文案时用
+      setTimeout(()=>{ onDone(); }, 240);
+    }
+  };
+
+  w.querySelectorAll('.qopt').forEach(b=>{
+    b.onclick = ()=>{
+      w.querySelectorAll('.qopt').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      setTimeout(()=>finish(b.dataset.v, false), 160);
+    };
+  });
+  const own = w.querySelector('.qown');
+  w.querySelector('.qwrite').onclick = ()=>{
+    own.hidden = !own.hidden;
+    if(!own.hidden) own.querySelector('input').focus();
+  };
+  own.querySelector('button').onclick = ()=>{
+    const v = own.querySelector('input').value.trim();
+    if(!v){ own.querySelector('input').focus(); return; }
+    finish(v, true);
+  };
+  own.querySelector('input').onkeydown = (e)=>{ if(e.key==='Enter') own.querySelector('button').click(); };
+}
+
+function startChat(){
+  st.started = true;
+  think(()=>{
+    botSay('来了。<br>问你八件事，两分钟。答完我大概就知道你卡在哪。<br>中间想停就停，答过的都留着。');
+    setTimeout(()=>nextCard(), 700);
+  }, 500);
+}
+
+function nextCard(){
+  if(st.idx >= CARDS.length){ finishIntake(); return; }
+  card(CARDS[st.idx], nextCard);
+}
+
+function finishIntake(){
+  document.getElementById('chatMeta').textContent = '都记下了，随时可以继续';
+  think(()=>{
+    botSay('八件都齐了。<br>三条路我放在「发展规划」，代价写清楚了，你自己看。<br>有一条我建议这周就动，明天出现在「今天」。');
+    setTimeout(()=>{
+      const w = document.createElement('div');
+      w.className = 'msg bot';
+      w.innerHTML = A() + `<div class="bub"><div class="opts"><button class="opt">去看看</button><button class="opt">再聊聊</button></div></div>`;
+      log.appendChild(w); log.scrollTop = log.scrollHeight;
+      w.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+        const t = b.textContent; w.remove();
+        if(t==='去看看'){ go('plan'); }
+        else { meSay(t); think(()=>botSay(REPLIES[st.reply++ % REPLIES.length])); }
+      });
+    }, 800);
+  }, 600);
+}
+
+function updateProgress(){
+  const n = Math.min(st.idx, CARDS.length);
+  document.getElementById('progText').textContent = `建档 ${n}/8`;
+  document.getElementById('progBar').style.width = (n/CARDS.length*100) + '%';
+}
+
+function send(){
+  const el = document.getElementById('chatInput');
+  const v = el.value.trim(); if(!v) return; el.value = '';
+  meSay(v);
+  think(()=>botSay(REPLIES[st.reply++ % REPLIES.length]));
+}
+
+
+/* ======================= 名字 ======================= */
+function mentorName(){
+  return (localStorage.getItem('mentorName') || '知夏').trim() || '知夏';
+}
+function initial(){
+  return mentorName().slice(0,1);
+}
+function applyName(){
+  const n = mentorName(), i = initial();
+  document.querySelectorAll('[data-name]').forEach(el=>el.textContent = n);
+  document.querySelectorAll('[data-name-say]').forEach(el=>el.textContent = n + '说');
+  document.querySelectorAll('[data-initial]').forEach(el=>el.textContent = i);
+  const row = document.getElementById('nameRow');
+  if(row) row.textContent = '现在叫：' + n;
+  document.title = n + ' · 成长学姐';
+}
+function renameMentor(){
+  const cur = mentorName();
+  const v = prompt('你想叫她什么？（两个字以内最好）', cur);
+  if(v === null) return;
+  const n = (v || '').trim();
+  if(!n){ localStorage.removeItem('mentorName'); }
+  else { localStorage.setItem('mentorName', n.slice(0,6)); }
+  logEvent('rename', {detail: '称呼：' + cur + ' → ' + mentorName()});
+  applyName();
+  botSay(`好，以后叫我${mentorName()}。`);
+}
+
+/* ======================= 我的档案（保留用户输入） ======================= */
+function loadAnswers(){
+  try{ return JSON.parse(localStorage.getItem('answers') || '{}'); }catch(e){ return {}; }
+}
+function saveAnswers(){
+  try{ localStorage.setItem('answers', JSON.stringify(st.answers)); }catch(e){}
+}
+function renderProfile(){
+  const a = loadAnswers();
+  const rows = CARDS.map(c=>{
+    const v = a[c.id];
+    return v ? {label:c.label, value:v} : null;
+  }).filter(Boolean);
+  const box = document.getElementById('profileList');
+  if(!rows.length){
+    box.innerHTML = '<div class="empty-box">还没有记录。去「聊聊」答八件事，或者直接在这里写。</div>';
+    return;
+  }
+  const extras = JSON.parse(localStorage.getItem('extras') || '[]');
+  box.innerHTML = '<div class="file-list">' + rows.map(r=>{
+      const cid = (CARDS.find(c=>c.label===r.label)||{}).id || '';
+      const mine = !isOptionValue(r.label, r.value);
+      return `
+      <div class="file-row" data-cid="${cid}">
+        <span class="fl">${r.label}</span>
+        <span class="fv" data-val>${r.value}</span>
+        <span class="fs ${mine ? 'mine' : ''}">${mine ? '你自己写的' : '选项'}</span>
+        <span class="fr">
+          <button class="mini" onclick="editEntry('${cid}')">改</button>
+          <button class="mini del" onclick="delEntry('${cid}')">删</button>
+        </span>
+      </div>`;
+    }).join('') +
+    extras.map((e,i)=>`
+      <div class="file-row">
+        <span class="fl">补充</span>
+        <span class="fv">${e.t}</span>
+        <span class="fs mine">${e.at}</span>
+        <span class="fr">
+          <button class="mini" onclick="editExtra(${i})">改</button>
+          <button class="mini del" onclick="delExtra(${i})">删</button>
+        </span>
+      </div>`).join('') + '</div>' +
+    '<div class="file-note">删掉和改动都会被记录，用来调整我问你的方式。原始内容不会外传。</div>' +
+    '<div class="file-add"><input id="extraNote" placeholder="还想补一句？比如：家里其实不太支持我考公"><button class="btn btn-sm btn-dark" onclick="addExtra()">加进去</button></div>';
+}
+function isOptionValue(label, value){
+  const c = CARDS.find(x=>x.label === label);
+  return !!(c && c.opts.includes(value));
+}
+function addExtra(){
+  const el = document.getElementById('extraNote');
+  const v = el.value.trim();
+  if(!v) return;
+  const list = JSON.parse(localStorage.getItem('extras') || '[]');
+  list.push({t: v, at: new Date().toISOString().slice(0,16).replace('T',' ')});
+  localStorage.setItem('extras', JSON.stringify(list));
+  el.value = '';
+  renderProfile();
+}
+
+
+/* ======================= 行为开关 ======================= */
+function behaviorOn(){ return localStorage.getItem('behavior_log') !== 'off'; }
+function applyBehaviorState(){
+  const on = behaviorOn();
+  const row = document.getElementById('behaviorRow');
+  const st = document.getElementById('behaviorState');
+  if(row) row.textContent = on ? '已开启：用来调整问你的方式' : '已关闭：不再记录新的操作';
+  if(st){ st.textContent = on ? '开' : '关'; st.style.color = on ? '#1d6b5a' : '#a2968a'; }
+}
+function toggleBehavior(){
+  const next = !behaviorOn();
+  localStorage.setItem('behavior_log', next ? 'on' : 'off');
+  applyBehaviorState();
+  if(next){
+    logEvent('setting', {detail:'打开行为记录'});
+    botSay('打开了。以后你改了什么、跳过什么我都记着，用来调整问法。不想记了随时关。');
+  }else{
+    botSay('关了。从现在起不再记录新的操作，已经记下的保留着，你也可以在行为记录里清空。');
+  }
+}
+
+/* ======================= 行为记录 ======================= */
+function logEvent(type, payload){
+  if(localStorage.getItem('behavior_log') === 'off') return;
+  try{
+    const list = JSON.parse(localStorage.getItem('behavior') || '[]');
+    list.push({type, ...payload, at: Date.now()});
+    localStorage.setItem('behavior', JSON.stringify(list.slice(-300)));
+  }catch(e){}
+}
+function listEvents(){
+  try{ return JSON.parse(localStorage.getItem('behavior') || '[]'); }catch(e){ return []; }
+}
+function renderBehavior(){
+  const ev = listEvents().slice().reverse().slice(0, 30);
+  const box = document.getElementById('behaviorList');
+  if(!box) return;
+  if(!ev.length){ box.innerHTML = '<div class="empty-box">还没有行为记录。</div>'; return; }
+  const NAME = {pick:'选了选项', write:'自己写', skip:'跳过', revise:'改了答案',
+                del:'删掉一条', edit:'改了一条', pick_task:'换任务',
+                task_done:'做完', task_rest:'今天不动', rename:'改了称呼', chat:'说了话'};
+  box.innerHTML = '<div class="file-list">' + ev.map(e=>`
+      <div class="file-row">
+        <span class="fl">${NAME[e.type] || e.type}</span>
+        <span class="fv">${e.detail || e.value || e.text || ''}</span>
+        <span class="fs">${new Date(e.at).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})}</span>
+      </div>`).join('') + '</div>' +
+    '<div class="file-add"><button class="btn btn-sm" onclick="clearBehavior()">清空行为记录</button></div>';
+}
+function clearBehavior(){ localStorage.removeItem('behavior'); renderBehavior(); }
+
+/* ======================= 删改单条 ======================= */
+function editEntry(cid){
+  const a = loadAnswers();
+  if(a[cid] === undefined) return;
+  const c = CARDS.find(x=>x.id===cid) || {};
+  const v = prompt('改成什么？（原文：' + a[cid] + '）', a[cid]);
+  if(v === null) return;
+  const nv = v.trim();
+  if(!nv) return;
+  logEvent('edit', {detail: (c.label||cid) + '：' + a[cid] + ' → ' + nv});
+  a[cid] = nv; st.answers = a; saveAnswers(); renderProfile();
+}
+function delEntry(cid){
+  const a = loadAnswers();
+  if(a[cid] === undefined) return;
+  const c = CARDS.find(x=>x.id===cid) || {};
+  if(!confirm('删掉「' + (c.label||cid) + '」这条记录？')) return;
+  logEvent('del', {detail: (c.label||cid) + '：' + a[cid]});
+  delete a[cid]; st.answers = a; saveAnswers(); renderProfile();
+}
+function editExtra(i){
+  const list = JSON.parse(localStorage.getItem('extras') || '[]');
+  const v = prompt('改成什么？', list[i].t);
+  if(v === null) return;
+  logEvent('edit', {detail: '补充：' + list[i].t + ' → ' + v.trim()});
+  list[i].t = v.trim() || list[i].t;
+  localStorage.setItem('extras', JSON.stringify(list)); renderProfile();
+}
+function delExtra(i){
+  const list = JSON.parse(localStorage.getItem('extras') || '[]');
+  if(!confirm('删掉这条补充？')) return;
+  logEvent('del', {detail: '补充：' + list[i].t});
+  list.splice(i,1);
+  localStorage.setItem('extras', JSON.stringify(list)); renderProfile();
+}
+
+/* ======================= 启动 ======================= */
+document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',()=>go(el.dataset.go)));
+applyTask('t0'); renderPlans(); applyName(); applyBehaviorState();
+</script>
+</body>
+</html>

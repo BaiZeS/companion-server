@@ -1,0 +1,274 @@
+# W1 信源清单（阶段一）
+# 四类公开语料：制度、组织自述、从业者叙述、二手转述；研究文献单列，用于共识卡。
+# tier：T1 原始/官方/同行评议；T2 正规媒体/行业报告；T3 厂商或单一叙述。
+# interval_days：建议复核周期；fulltext：是否需要全文。
+
+- id: W1-01
+  name: 国家统计局《2025年国民经济和社会发展统计公报》
+  type: institution
+  tier: T1
+  url: https://www.stats.gov.cn/sj/zxfbhjd/202602/t20260228_1962662.html
+  interval_days: 365
+  fulltext: true
+  note: 制度/统计类。年度公报，用于毕业生供给、就业、工资等 L0 事实。
+
+- id: W1-02
+  name: 国家统计局《2025年城镇单位就业人员年平均工资》
+  type: institution
+  tier: T1
+  url: https://www.stats.gov.cn/sj/zxfb/202605/t20260515_1963707.html
+  interval_days: 365
+  fulltext: true
+  note: 制度/统计类。工资口径，用于纠正“行业均值当起薪”的误用。
+
+- id: W1-03
+  name: 教育部 2026 届高校毕业生就业工作报道
+  type: institution
+  tier: T1
+  url: https://www.moe.gov.cn/jyb_xwfb/gzdt_gzdt/moe_1485/202611/t20261119_1458891.html
+  interval_days: 365
+  fulltext: true
+  note: 制度类。教育部口径，用于毕业生规模与政策动作。
+
+- id: W1-04
+  name: 全国人大常委会《劳动合同法》
+  type: institution
+  tier: T1
+  url: http://www.npc.gov.cn/zgrdw/huiyi/lfzt/zybfzfxzaca/2011-06/24/content_1660113.htm
+  interval_days: 1825
+  fulltext: true
+  note: 制度类。竞业、试用期、离职、违约金等硬约束。
+
+- id: W1-05
+  name: 人社部《企业实施竞业限制合规指引》
+  type: institution
+  tier: T1
+  url: https://www.gov.cn/zhengce/zhengceku/202509/content_7040571.htm
+  interval_days: 1095
+  fulltext: true
+  note: 制度类。竞业限制适用人员、补偿、违约金边界。
+
+- id: W1-06
+  name: 国务院《人力资源市场暂行条例》
+  type: institution
+  tier: T1
+  url: https://www.gov.cn/gongbao/content/2018/content_5309429.htm
+  interval_days: 1825
+  fulltext: true
+  note: 制度类。招聘信息不得含歧视性内容。
+
+- id: W1-07
+  name: 国务院国资委《中央企业工资总额管理办法》
+  type: institution
+  tier: T1
+  url: https://www.gov.cn/gongbao/content/2019/content_5389327.htm
+  interval_days: 1095
+  fulltext: true
+  note: 制度类。央企工资总额与效益、劳动生产率挂钩。
+
+- id: W1-08
+  name: 原银监会《商业银行稳健薪酬监管指引》
+  type: institution
+  tier: T1
+  url: https://www.gov.cn/gongbao/content/2010/content_1694240.htm
+  interval_days: 1825
+  fulltext: true
+  note: 制度类。银行关键岗位绩效薪酬延期支付。
+
+- id: W1-09
+  name: 前程无忧官网
+  type: organization
+  tier: T1
+  url: https://www.51job.com/
+  interval_days: 90
+  fulltext: true
+  note: 组织自述。招聘平台首页，观察校招节奏与岗位入口。
+
+- id: W1-10
+  name: 猎聘官网首页
+  type: organization
+  tier: T1
+  url: https://www.liepin.com/
+  interval_days: 90
+  fulltext: true
+  note: 组织自述。中高端招聘平台，观察岗位结构与价格。
+
+- id: W1-11
+  name: Rezi 官网定价页
+  type: organization
+  tier: T1
+  url: https://www.rezi.ai/pricing
+  interval_days: 180
+  fulltext: true
+  note: 组织自述。AI 简历工具的功能与定价。
+
+- id: W1-12
+  name: Careerflow 官网
+  type: organization
+  tier: T1
+  url: https://www.careerflow.ai/
+  interval_days: 180
+  fulltext: true
+  note: 组织自述。AI 求职工具的功能边界。
+
+- id: W1-13
+  name: 简单心理官网
+  type: organization
+  tier: T1
+  url: https://www.jiandanxinli.com/
+  interval_days: 180
+  fulltext: true
+  note: 组织自述。心理咨询服务边界与价格。
+
+- id: W1-14
+  name: 新精英生涯官网
+  type: organization
+  tier: T1
+  url: https://www.xjy.cn/
+  interval_days: 180
+  fulltext: true
+  note: 组织自述。生涯规划课程与咨询产品。
+
+- id: W1-15
+  name: 界面新闻“996 被认定无效”报道
+  type: practitioner
+  tier: T2
+  url: https://www.jiemian.com/article/6528566.html
+  interval_days: 365
+  fulltext: true
+  note: 从业者/媒体叙述。劳动监察与司法典型案例，需回到判决原文核。
+
+- id: W1-16
+  name: 投资界行业报道
+  type: practitioner
+  tier: T2
+  url: https://news.pedaily.cn/202603/562167.shtml
+  interval_days: 180
+  fulltext: true
+  note: 从业者/媒体叙述。创投与行业变化，作趋势线索。
+
+- id: W1-17
+  name: 大河财立方行业报道
+  type: practitioner
+  tier: T2
+  url: https://app.dahecube.com/nweb/news/20260318/266836n1306da8cbed.htm
+  interval_days: 180
+  fulltext: true
+  note: 从业者/媒体叙述。区域产业与招聘变化。
+
+- id: W1-18
+  name: 中国青年报 2026 届毕业生报道
+  type: practitioner
+  tier: T2
+  url: http://news.cyol.com/gb/articles/2025-11/20/content_4wNRz7cWZP.html
+  interval_days: 365
+  fulltext: true
+  note: 从业者/媒体叙述。教育部数据的媒体转述，需与官方口径对齐。
+
+- id: W1-19
+  name: 金吾财讯（证券之星转载）
+  type: secondary
+  tier: T2
+  url: https://finance.stockstar.com/IG2026042100027925.shtml
+  interval_days: 90
+  fulltext: true
+  note: 二手转述。青年失业率数据，需回统计局原始发布。
+
+- id: W1-20
+  name: 艾瑞咨询网络招聘行业报告
+  type: secondary
+  tier: T2
+  url: https://report.iresearch.cn/report/202503/4701.shtml
+  interval_days: 365
+  fulltext: true
+  note: 二手转述/行业报告。市场规模与增速，作 L1 趋势。
+
+- id: W1-21
+  name: 艾瑞咨询（东方财富转载）
+  type: secondary
+  tier: T2
+  url: https://data.eastmoney.com/report/zw_industry.jshtml?infocode=AP202503261647793566
+  interval_days: 365
+  fulltext: true
+  note: 二手转述。同一报告的转载，避免当独立来源。
+
+- id: W1-22
+  name: 新京报（中国新闻网转载）
+  type: secondary
+  tier: T2
+  url: https://www.chinanews.com.cn/sh/2024/06-20/10237297.shtml
+  interval_days: 180
+  fulltext: true
+  note: 二手转述。招聘/就业事件，需找原报道。
+
+- id: W1-23
+  name: 中国新闻社（大河网转载）
+  type: secondary
+  tier: T2
+  url: https://news.dahe.cn/2020/12-21/776923.html
+  interval_days: 365
+  fulltext: true
+  note: 二手转述。就业现象，注意时间较早。
+
+- id: W1-24
+  name: 脉脉人才智库（中国日报网转载）
+  type: secondary
+  tier: T3
+  url: http://ex.chinadaily.com.cn/exchange/partners/82/rss/channel/cn/columns/snl9a7/stories/WS691598caa31
+  interval_days: 180
+  fulltext: true
+  note: 二手转述/平台自述。跳槽与薪资说法，只能作假设。
+
+- id: W1-25
+  name: Tech星球（新浪财经转载）
+  type: secondary
+  tier: T2
+  url: https://finance.sina.com.cn/jjxw/2024-06-20/doc-inazixfr4478082.shtml
+  interval_days: 180
+  fulltext: true
+  note: 二手转述。AI 求职工具与平台动态。
+
+- id: W1-26
+  name: 中国新闻网招聘报道
+  type: secondary
+  tier: T2
+  url: https://www.chinanews.com.cn/sh/2024/06-20/10237297.shtml
+  interval_days: 180
+  fulltext: true
+  note: 二手转述。与 W1-22 同文，保留用于识别重复源。
+
+- id: W1-27
+  name: Behavioral Sciences（Cai X 2026）选项广度与决策困难
+  type: research
+  tier: T1
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC13701702/
+  interval_days: 1825
+  fulltext: true
+  note: 研究文献。中国青年样本，支持“选项不是越多越好”。
+
+- id: W1-28
+  name: Perspectives on Psychological Science（Nye 2012）兴趣与绩效
+  type: research
+  tier: T1
+  url: https://pubmed.ncbi.nlm.nih.gov/26168474/
+  interval_days: 1825
+  fulltext: true
+  note: 研究文献。60 项研究/568 个相关，支持人—环境匹配优先。
+
+- id: W1-29
+  name: Frontiers in Psychology 反馈元分析
+  type: research
+  tier: T1
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC6987456/
+  interval_days: 1825
+  fulltext: true
+  note: 研究文献。435 项研究，反馈 d=0.48。
+
+- id: W1-30
+  name: Frontiers in Psychology 教练元分析
+  type: research
+  tier: T1
+  url: https://pmc.ncbi.nlm.nih.gov/articles/PMC10597717/
+  interval_days: 1825
+  fulltext: true
+  note: 研究文献。教练 g=0.43–0.74，会谈次数与效果无关。

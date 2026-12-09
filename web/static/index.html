@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>个人成长导师</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<!-- ================= 邀请码 ================= -->
+<section id="gate" class="gate" hidden>
+  <div class="gate-card">
+    <div class="ava-lg" data-initial>知</div>
+    <h1 data-name>知夏</h1>
+    <p class="who">陪你把毕业这几年想清楚</p>
+    <blockquote>“毕业那年我投了八十多份简历，进过三次终面，最后一份没拿到。<br>那段时间没人问我‘你还好吗’，都在问‘你打算怎么办’。”</blockquote>
+    <div class="gate-tabs">
+      <button class="gtab on" data-tab="login">登录</button>
+      <button class="gtab" data-tab="register">注册</button>
+    </div>
+    <form class="field" id="gateForm">
+      <input id="username" type="text" placeholder="用户名" autocomplete="username">
+      <input id="password" type="password" placeholder="密码（至少 8 位）" autocomplete="current-password">
+      <button class="btn btn-dark" type="submit" id="gateBtn">进来</button>
+    </form>
+    <p class="fineprint2" id="gateMsg"></p>
+  </div>
+</section>
+
+<!-- ================= 应用 ================= -->
+<div id="app" class="app" hidden>
+
+  <aside class="side">
+    <div class="brand">
+      <div class="ava" data-initial>知</div>
+      <div><div class="n" data-name>知夏</div><div class="s">成长学姐</div></div>
+    </div>
+    <nav class="nav">
+      <button class="nav-item on" data-go="today">
+        <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>今天
+      </button>
+      <button class="nav-item" data-go="plan">
+        <svg viewBox="0 0 24 24"><path d="M4 18V6"/><path d="M4 18h16"/><path d="M8 14l4-5 3 3 3-5"/></svg>发展规划
+      </button>
+      <button class="nav-item" data-go="research">
+        <svg viewBox="0 0 24 24"><path d="M4 5h9a3 3 0 0 1 3 3v11a3 3 0 0 0-3-3H4z"/><path d="M20 5h-2a3 3 0 0 0-3 3v11"/></svg>
+        <span>背景调研</span>
+      </button>
+      <button class="nav-item" data-go="chat">
+        <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>聊聊
+      </button>
+    </nav>
+    <div class="side-foot">
+      <button class="nav-item" data-go="more">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>更多
+      </button>
+      <p class="side-note"><span data-name>知夏</span>不做心理诊断，也不替你做决定。</p>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="content">
+
+      <!-- ---------- 今天 ---------- -->
+      <section id="today">
+        <div class="greet">
+          <h1 id="greetTitle">你好</h1>
+          <p>今天不着急，一件事做完就行。</p>
+        </div>
+        <div class="grid">
+          <div>
+            <div class="reviewbar" id="reviewBar" hidden>
+              <div class="rb-text">
+                <b id="rbTitle">该复盘了</b>
+                <span id="rbIntro"></span>
+              </div>
+              <div class="rb-act">
+                <button class="btn btn-sm btn-dark" onclick="openReview()">开始复盘</button>
+                <button class="linkish" onclick="skipReview()">这次先跳过</button>
+              </div>
+            </div>
+
+            <div class="rvpanel" id="rvPanel" hidden>
+              <div class="rv-head"><b id="rvTitle"></b><span id="rvIntro"></span></div>
+              <div id="rvQuestions"></div>
+              <div class="rv-foot">
+                <button class="linkish" onclick="closeReview()">收起</button>
+                <button class="btn btn-dark btn-sm" id="rvSubmit" onclick="submitReview()">提交</button>
+              </div>
+            </div>
+
+            <div class="hero" id="hero">
+              <div class="hero-top">
+                <div class="eyebrow">
+                  <span id="taskChip" class="chip rec">我建议的</span>
+                  <span id="todayDate"></span>
+                </div>
+                <h2 id="taskTitle">正在读取…</h2>
+                <p class="why" id="taskWhy"></p>
+              </div>
+              <div class="hero-actions" id="heroActions">
+                <button class="btn btn-dark" onclick="markDone()">做完了</button>
+                <button class="btn" onclick="openSwap()">换一件</button>
+                <button class="btn btn-ghost" onclick="markRest()">今天不想动</button>
+              </div>
+              <div class="state-note ok" id="noteDone">✓ 做完了。明天我把它换成「给投过的岗位做一次复盘」，晚上聊。</div>
+              <div class="state-note rest" id="noteRest">行，今天不动。我挪到明天，不催你。但它还会出现。</div>
+
+              <div class="swap" id="swap" hidden>
+                <div class="swap-head"><span>这几件都可以，你挑一件</span>
+                  <button class="linkish" onclick="closeSwap()">收起</button></div>
+                <div id="swapList"></div>
+                <div class="swap-write">
+                  <input id="ownTask" placeholder="或者，你自己写一件…" maxlength="80">
+                  <button class="btn btn-sm" onclick="pickOwn()">就用这件</button>
+                </div>
+              </div>
+
+              <div class="hero-foot">
+                <span>预计 <b id="taskCost">—</b> · 谁验证：<b id="taskVerify">—</b><span id="taskDue"></span></span>
+                <button class="linkish" onclick="go('plan')">这件事从哪来的</button>
+              </div>
+              <div class="state-note basis-note" id="taskBasis" hidden></div>
+            </div>
+
+            <div class="say" id="sayBox" hidden>
+              <div class="ava" data-initial>知</div>
+              <div class="body">
+                <div class="head"><b data-name-say>知夏说</b><span>· 回你昨天那句</span></div>
+                <blockquote id="sayText"></blockquote>
+                <div class="src" id="saySrc"></div>
+              </div>
+            </div>
+
+            <div class="quick">
+              <input id="quickInput" placeholder="想跟我说点什么…" onkeydown="if(event.key==='Enter')quickSend()">
+              <button class="btn btn-dark btn-sm" onclick="quickSend()">说</button>
+            </div>
+          </div>
+
+          <aside class="rail">
+            <div class="box">
+              <h3>这周</h3>
+              <div class="ring-wrap">
+                <div class="ring" id="weekRing"><b id="weekNum">0/3</b></div>
+                <div class="txt"><b id="weekHint">还没有安排</b>做完一件，我这边就轻一点</div>
+              </div>
+              <ul class="todo" id="weekList"></ul>
+            </div>
+            <div class="box">
+              <h3>你的现实条件</h3>
+              <div id="facts"></div>
+              <button class="linkish" style="margin-top:11px;display:inline-block" onclick="go('profile')">看全部</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ---------- 发展规划 ---------- -->
+      <section id="plan" hidden>
+        <div class="phead">
+          <h1>发展规划</h1>
+          <p id="planIntro">三条路，代价我都写在里面了。你先看，别急着选。</p>
+        </div>
+        <div id="planList"></div>
+      </section>
+
+      <!-- ---------- 背景调研 ---------- -->
+      <section id="research" hidden>
+        <div class="phead">
+          <h1>背景调研</h1>
+          <p>我给判断用的原始依据都在这儿。你可以顺着每条查回去，也可以不同意。</p>
+        </div>
+
+        <div class="rdaily" id="rdaily"></div>
+
+        <div class="rsum" id="rsum"></div>
+
+        <div class="rthemes" id="rthemes"></div>
+
+        <div class="rsect" id="revidence">
+          <h2>你的三条路，各挂了什么依据</h2>
+          <div id="revList"></div>
+        </div>
+
+        <div class="rsect">
+          <h2>待核（评分分歧）</h2>
+          <p class="rdesc">模型两次打分差得多，我不替你决定。你看着留或丢。</p>
+          <div id="pendingList"></div>
+        </div>
+
+        <div class="rsect">
+          <h2>订阅源</h2>
+          <p class="rdesc">爬得到的一律自动抓；人社部、公务员局这类抓不到的，可以自己加 RSS 或列表页。</p>
+          <div id="srcList"></div>
+          <div class="srcadd">
+            <input id="srcName" placeholder="名字，比如「国考公告」">
+            <input id="srcUrl" placeholder="https://…（RSS 或列表页）">
+            <select id="srcKind">
+              <option value="rss">RSS</option>
+              <option value="list">列表页</option>
+            </select>
+            <select id="srcLevel">
+              <option value="E1">E1 官方</option>
+              <option value="E2" selected>E2 机构</option>
+              <option value="E3">E3 媒体</option>
+            </select>
+            <input id="srcFocus" placeholder="关注词，逗号分隔（可空）">
+            <input id="srcRule" placeholder="列表页提取正则（选列表页时必填）" hidden>
+            <button class="btn btn-dark btn-sm" onclick="addSource()">加进来</button>
+            <button class="mini" onclick="testSourceDraft()">先试抓</button>
+          </div>
+          <p class="fineprint2" id="srcMsg"></p>
+        </div>
+
+        <div class="rsect">
+          <h2>这份数据怎么来的</h2>
+          <div id="rmethod"></div>
+        </div>
+      </section>
+
+      <!-- ---------- 聊聊 ---------- -->
+      <section id="chat" hidden>
+        <div class="chat">
+          <div class="chat-head">
+            <div class="ava" data-initial>知</div>
+            <div><div class="n" data-name>知夏</div><div class="s" id="chatMeta">在的，慢慢说</div></div>
+            <div class="chat-prog">
+              <span id="progText">建档 0/8</span>
+              <div class="bar"><i id="progBar"></i></div>
+            </div>
+          </div>
+          <div class="log" id="log"></div>
+          <div class="chat-foot">
+            <input id="chatInput" placeholder="说点什么，我都在…" onkeydown="if(event.key==='Enter')sendChat()">
+            <button class="btn btn-dark" onclick="sendChat()">发送</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- 我的档案 ---------- -->
+      <section id="profile" hidden>
+        <div class="phead">
+          <h1>我的档案</h1>
+          <p>你答过的、你自己写过的，原样留在这儿。我不改写你的话。</p>
+        </div>
+        <div id="profileList"></div>
+      </section>
+
+      <!-- ---------- 行为记录 ---------- -->
+      <section id="behavior" hidden>
+        <div class="phead">
+          <h1>行为记录</h1>
+          <p>你改了哪条、删了哪条、哪题跳过，我都记着。这些只拿来调整我问你的方式，不给你贴标签。</p>
+        </div>
+        <div id="behaviorList"></div>
+        <p class="file-note">这些记录和你档案一起存成 wiki 页面，随时能看、能搜。关掉开关就不再记录新的，已有的保留。</p>
+      </section>
+
+      <!-- ---------- 更多 ---------- -->
+      <section id="more" hidden>
+        <div class="phead">
+          <h1>更多</h1>
+          <p>日常用不到的都放这儿。</p>
+        </div>
+        <div class="more-box">
+          <button class="more-row" onclick="go('profile')">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
+            <span class="t"><b>我的档案</b><span>你答过的、你自己写的</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row" onclick="go('behavior')">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg></span>
+            <span class="t"><b>行为记录</b><span>你改过什么、删过什么、跳过什么</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row" onclick="toggleBehavior()">
+            <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg></span>
+            <span class="t"><b>记录我的操作</b><span id="behaviorRow">读取中…</span></span>
+            <span class="arrow" id="behaviorState">—</span>
+          </button>
+          <button class="more-row" onclick="renameMentor()">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M14 6l4 4"/></svg></span>
+            <span class="t"><b>怎么称呼她</b><span id="nameRow">读取中…</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row" onclick="exportData()">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 19h16"/></svg></span>
+            <span class="t"><b>导出我的数据</b><span>全部记录，随时带走</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row" onclick="openDoc('resume')">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7"/><path d="M9 16h5"/></svg></span>
+            <span class="t"><b>简历投递方案</b><span>投什么、怎么投、什么时候停</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row" onclick="openDoc('adapt90')">
+            <span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M4 11h16"/></svg></span>
+            <span class="t"><b>90 天适应计划</b><span>入职后前三个月怎么过</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row" onclick="openSkillPanel()">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 4v10l-7 4-7-4V7z"/><path d="M12 12l7-4"/><path d="M12 12v9"/><path d="M12 12L5 8"/></svg></span>
+            <span class="t"><b>Skill 接入</b><span>给自己的 agent 配一个只读密钥</span></span><span class="arrow">›</span>
+          </button>
+          <button class="more-row danger" onclick="deleteAllData()">
+            <span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span>
+            <span class="t"><b>删除我的数据</b><span>档案、对话、记忆、行为记录全部清除</span></span><span class="arrow">›</span>
+          </button>
+        </div>
+        <div class="skillbox" id="skillBox" hidden>
+          <div class="sk-head"><b>Skill 接入</b><button class="linkish" onclick="closeSkillPanel()">收起</button></div>
+          <p class="sk-note">密钥只能读，不能改。换掉以后旧的立刻失效。</p>
+          <div class="sk-row"><span>地址</span><b id="skUrl">—</b></div>
+          <div class="sk-row"><span>密钥</span><b id="skKey">—</b></div>
+          <div class="sk-act">
+            <button class="btn btn-dark btn-sm" onclick="downloadSkill()">下载 skill 包</button>
+            <button class="mini" onclick="rotateSkillKey()">换一个密钥</button>
+          </div>
+        </div>
+
+        <div class="docview" id="docView" hidden>
+          <div class="dv-head"><b id="dvTitle"></b><button class="linkish" onclick="closeDoc()">收起</button></div>
+          <div class="dv-body" id="dvBody"></div>
+        </div>
+        <p class="foot-note"><span data-name>知夏</span>是陪你做决定的工具，不做心理诊断，也不承诺 offer 或上岸。<br>如果出现伤害自己的念头，请拨 12356，或者去最近医院的心理科。</p>
+      </section>
+
+    </div>
+  </div>
+
+  <nav class="tabbar">
+    <button class="on" data-go="today"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>今天</button>
+    <button data-go="plan"><svg viewBox="0 0 24 24"><path d="M4 18V6"/><path d="M4 18h16"/><path d="M8 14l4-5 3 3 3-5"/></svg>发展规划</button>
+    <button data-go="research"><svg viewBox="0 0 24 24"><path d="M4 5h9a3 3 0 0 1 3 3v11a3 3 0 0 0-3-3H4z"/><path d="M20 5h-2a3 3 0 0 0-3 3v11"/></svg>背景</button>
+    <button data-go="chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>聊聊</button>
+    <button data-go="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>更多</button>
+  </nav>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

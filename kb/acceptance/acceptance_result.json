@@ -1,0 +1,454 @@
+{
+  "summary": {
+    "total": 20,
+    "ok": 19,
+    "insufficient": 1,
+    "note": "草案验收：仅验证可检索到证据；20 问最终版需来自盲测画像/轻量用户 intake"
+  },
+  "results": [
+    {
+      "id": "Q01",
+      "question": "2026 届高校毕业生规模有多大？",
+      "keyword": "2026届",
+      "expected_type": "事实卡",
+      "status": "ok",
+      "stale": true,
+      "cards": [
+        {
+          "id": "C-X001",
+          "card_type": "事实卡",
+          "granularity": "L0",
+          "evidence_level": "E2",
+          "claim": "2026届全国普通高校毕业生规模预计1270万人，同比增加48万人"
+        }
+      ]
+    },
+    {
+      "id": "Q02",
+      "question": "当前青年失业率是什么水平？",
+      "keyword": "青年失业率",
+      "expected_type": "事实卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-M010",
+          "card_type": "事实卡",
+          "granularity": "L3",
+          "evidence_level": "E1",
+          "claim": "世界银行（ILO模型）口径下中国15—24岁青年失业率2025年为15.8%、2024年为15.0%，与国内不含在校生口径（2026年3月16.9%）接近但不可直接比较"
+        },
+        {
+          "id": "C-M007",
+          "card_type": "事实卡",
+          "granularity": "L0",
+          "evidence_level": "E3",
+          "claim": "16—24岁青年失业率长期约为全国城镇调查失业率的3倍（2024年5月14.2%对约5%，2026年3月16.9%对5.4%）"
+        }
+      ]
+    },
+    {
+      "id": "Q03",
+      "question": "2026 年国考竞争有多激烈？",
+      "keyword": "国考",
+      "expected_type": "事实卡",
+      "status": "ok",
+      "stale": true,
+      "cards": [
+        {
+          "id": "C-X004",
+          "card_type": "事实卡",
+          "granularity": "L0",
+          "evidence_level": "E2",
+          "claim": "2026年度国考共有371.8万人通过资格审查，通过资格审查人数与录用计划数之比约为98∶1"
+        }
+      ]
+    },
+    {
+      "id": "Q04",
+      "question": "2025 年考研报名多少人？",
+      "keyword": "考研",
+      "expected_type": "事实卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-N031",
+          "card_type": "事实卡",
+          "granularity": "L0",
+          "evidence_level": "E2",
+          "claim": "考研期间12.10%学生有心理健康问题，考后降至4.40%"
+        }
+      ]
+    },
+    {
+      "id": "Q05",
+      "question": "普通本科毕业，第一份工作应该先看什么？",
+      "keyword": "第一份工作",
+      "expected_type": "共识卡",
+      "status": "insufficient",
+      "stale": false,
+      "cards": []
+    },
+    {
+      "id": "Q06",
+      "question": "没有实习经历，简历还能怎么写？",
+      "keyword": "简历",
+      "expected_type": "约定卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-I013",
+          "card_type": "约定卡",
+          "granularity": "L1",
+          "evidence_level": "E1",
+          "claim": "以欺诈手段使对方违背真实意思订立的劳动合同无效，简历/学历造假可能触发该条"
+        }
+      ]
+    },
+    {
+      "id": "Q07",
+      "question": "考公和就业怎么按个人情况判断？",
+      "keyword": "考公",
+      "expected_type": "约定卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-X009",
+          "card_type": "约定卡",
+          "granularity": "L0",
+          "evidence_level": "E2",
+          "claim": "2026年度国考公告：中央机关及省级直属机构主要招录具有2年以上基层工作经历人员，市（地）级及以下直属机构主要招录应届高校毕业生；具体职位的专业、学历、学位、工作经历条件见招考简章；艰苦边远县乡降低门槛录用人员最低服务5年"
+        }
+      ]
+    },
+    {
+      "id": "Q08",
+      "question": "考公失败后还能走校招吗？",
+      "keyword": "应届",
+      "expected_type": "约定卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-X009",
+          "card_type": "约定卡",
+          "granularity": "L0",
+          "evidence_level": "E2",
+          "claim": "2026年度国考公告：中央机关及省级直属机构主要招录具有2年以上基层工作经历人员，市（地）级及以下直属机构主要招录应届高校毕业生；具体职位的专业、学历、学位、工作经历条件见招考简章；艰苦边远县乡降低门槛录用人员最低服务5年"
+        }
+      ]
+    },
+    {
+      "id": "Q09",
+      "question": "国考岗位对专业和学历有什么硬限制？",
+      "keyword": "专业",
+      "expected_type": "约定卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-X009",
+          "card_type": "约定卡",
+          "granularity": "L0",
+          "evidence_level": "E2",
+          "claim": "2026年度国考公告：中央机关及省级直属机构主要招录具有2年以上基层工作经历人员，市（地）级及以下直属机构主要招录应届高校毕业生；具体职位的专业、学历、学位、工作经历条件见招考简章；艰苦边远县乡降低门槛录用人员最低服务5年"
+        }
+      ]
+    },
+    {
+      "id": "Q10",
+      "question": "三方协议违约金一般怎么处理？",
+      "keyword": "违约金",
+      "expected_type": "约定卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-I004",
+          "card_type": "约定卡",
+          "granularity": "L1",
+          "evidence_level": "E1",
+          "claim": "竞业限制违约金一般不宜超过约定经济补偿总额的5倍"
+        },
+        {
+          "id": "C-I006",
+          "card_type": "约定卡",
+          "granularity": "L3",
+          "evidence_level": "E1",
+          "claim": "除培训服务期与竞业限制两种情形外，用人单位不得约定由劳动者承担违约金"
+        }
+      ]
+    },
+    {
+      "id": "Q11",
+      "question": "试用期最长可以多久？",
+      "keyword": "试用期",
+      "expected_type": "约定卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-I010",
+          "card_type": "约定卡",
+          "granularity": "L1",
+          "evidence_level": "E1",
+          "claim": "离职是“通知”不是“申请”：提前30日书面通知即可解除，试用期提前3日"
+        },
+        {
+          "id": "C-X007",
+          "card_type": "约定卡",
+          "granularity": "L1",
+          "evidence_level": "E1",
+          "claim": "劳动合同期限三年以上固定期限和无固定期限的，试用期不得超过六个月"
+        }
+      ]
+    },
+    {
+      "id": "Q12",
+      "question": "竞业限制能约束所有员工吗？",
+      "keyword": "竞业限制",
+      "expected_type": "约定卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-I002",
+          "card_type": "约定卡",
+          "granularity": "L1",
+          "evidence_level": "E1",
+          "claim": "企业不得把未接触商业秘密的岗位纳入竞业限制；只掌握行业通用知识技能的一般员工不属于负有保密义务的人员"
+        },
+        {
+          "id": "C-I004",
+          "card_type": "约定卡",
+          "granularity": "L1",
+          "evidence_level": "E1",
+          "claim": "竞业限制违约金一般不宜超过约定经济补偿总额的5倍"
+        },
+        {
+          "id": "C-I001",
+          "card_type": "约定卡",
+          "granularity": "L1",
+          "evidence_level": "E1",
+          "claim": "竞业限制的适用人员由法律限定为高级管理人员、高级技术人员和其他负有保密义务的人员，不是企业想签就能约束全部员工"
+        }
+      ]
+    },
+    {
+      "id": "Q13",
+      "question": "国企工资总额是怎么定的？",
+      "keyword": "工资总额",
+      "expected_type": "约定卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-I042",
+          "card_type": "约定卡",
+          "granularity": "L3",
+          "evidence_level": "E1",
+          "claim": "央企重大决策与经营业绩考核绑定工资总额预算，考核分档直接影响可分配盘子"
+        },
+        {
+          "id": "C-I022",
+          "card_type": "约定卡",
+          "granularity": "L3",
+          "evidence_level": "E1",
+          "claim": "央企工资总额与经济效益、劳动生产率挂钩，净利润目标值与工资总额预算直接挂钩"
+        }
+      ]
+    },
+    {
+      "id": "Q14",
+      "question": "银行为什么要延期支付奖金？",
+      "keyword": "延期支付",
+      "expected_type": "约定卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-I043",
+          "card_type": "约定卡",
+          "granularity": "L3",
+          "evidence_level": "E1",
+          "claim": "商业银行高管及对风险有重要影响岗位员工，绩效薪酬40%以上应延期支付，期限一般不少于3年；主要高管延期比例应高于50%"
+        },
+        {
+          "id": "C-X008",
+          "card_type": "约定卡",
+          "granularity": "L3",
+          "evidence_level": "E1",
+          "claim": "商业银行关键岗位及对风险有重要影响岗位员工，绩效薪酬40%以上应延期支付，期限一般不少于3年"
+        }
+      ]
+    },
+    {
+      "id": "Q15",
+      "question": "第一份工作的薪资预期怎么定？",
+      "keyword": "起薪",
+      "expected_type": "事实卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-N009",
+          "card_type": "事实卡",
+          "granularity": "L3",
+          "evidence_level": "E1",
+          "claim": "2025年非私营单位平均工资129441元，毕业新生起薪远低于此，不能拿行业均值当预期"
+        }
+      ]
+    },
+    {
+      "id": "Q16",
+      "question": "行业平均工资能直接当自己的起薪吗？",
+      "keyword": "平均工资",
+      "expected_type": "事实卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-M024",
+          "card_type": "事实卡",
+          "granularity": "L0",
+          "evidence_level": "E1",
+          "claim": "2025年金融业年平均工资211164元，名义增长4.6%"
+        },
+        {
+          "id": "C-M025",
+          "card_type": "事实卡",
+          "granularity": "L0",
+          "evidence_level": "E1",
+          "claim": "2025年电力、热力、燃气及水生产和供应业年平均工资160897元，名义增长7.1%，增速高于信息业与金融业"
+        },
+        {
+          "id": "C-M026",
+          "card_type": "事实卡",
+          "granularity": "L0",
+          "evidence_level": "E1",
+          "claim": "2025年制造业年平均工资113594元，名义增长5.2%"
+        }
+      ]
+    },
+    {
+      "id": "Q17",
+      "question": "晋升就一定意味着成长吗？",
+      "keyword": "晋升",
+      "expected_type": "共识卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-S001",
+          "card_type": "共识卡",
+          "granularity": "L2",
+          "evidence_level": "E2",
+          "claim": "职业平台期分为“层级平台”（晋升停滞）与“内容平台”（工作内容停滞）两类，二者都与较差的绩效相关"
+        },
+        {
+          "id": "C-S005",
+          "card_type": "共识卡",
+          "granularity": "L2",
+          "evidence_level": "E2",
+          "claim": "晋升并不必然提升职业可持续性：128 名晋升者与 150 名匹配未晋升者对比，两年三波显示影响“模棱两可”"
+        },
+        {
+          "id": "C-S032",
+          "card_type": "共识卡",
+          "granularity": "L2",
+          "evidence_level": "E2",
+          "claim": "晋升后幸福感、健康与可就业力的变化并不一致，不能把晋升当作成长的唯一指标"
+        }
+      ]
+    },
+    {
+      "id": "Q18",
+      "question": "职业咨询或教练对毕业生有用吗？",
+      "keyword": "教练",
+      "expected_type": "共识卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-U013",
+          "card_type": "共识卡",
+          "granularity": "L2",
+          "evidence_level": "E2",
+          "claim": "职业/专业教练有 RCT 但仅先导规模：88 名医生、6 次专业教练、随访 6 个月，结局为倦怠、生活质量、韧性与工作意义"
+        },
+        {
+          "id": "C-U014",
+          "card_type": "共识卡",
+          "granularity": "L2",
+          "evidence_level": "E2",
+          "claim": "该教练 RCT 6 个月后干预组情绪耗竭下降 5.2 分（SD 8.7），对照组上升 1.5 分（SD 7.7）"
+        },
+        {
+          "id": "C-S012",
+          "card_type": "共识卡",
+          "granularity": "L2",
+          "evidence_level": "E2",
+          "claim": "导师与教练显著降低毕业生实习生的 quiet quitting，工作投入部分中介，工作不安全感调节（n=264）"
+        }
+      ]
+    },
+    {
+      "id": "Q19",
+      "question": "选项越多，决策越容易吗？",
+      "keyword": "选项",
+      "expected_type": "共识卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-U002",
+          "card_type": "共识卡",
+          "granularity": "L2",
+          "evidence_level": "E2",
+          "claim": "中国 1036 名青年（平均 23.7 岁）三波数据显示选项广度与决策困难呈 U 型：过少与过多都推高困难，预期后悔随广度凸性上升"
+        },
+        {
+          "id": "C-U003",
+          "card_type": "共识卡",
+          "granularity": "L2",
+          "evidence_level": "E2",
+          "claim": "预期后悔是独立的决策预测因子：TPB 元分析中预期后悔与意图 r=.47（k=25、N=11,254）、与行为 r=.28（k=8、N=2,035），且在中国样本中解释选项过载的二次效应"
+        }
+      ]
+    },
+    {
+      "id": "Q20",
+      "question": "为什么反馈比单纯给建议更有用？",
+      "keyword": "反馈",
+      "expected_type": "共识卡",
+      "status": "ok",
+      "stale": false,
+      "cards": [
+        {
+          "id": "C-A017",
+          "card_type": "共识卡",
+          "granularity": "L1",
+          "evidence_level": "E2",
+          "claim": "Wysa 真实世界研究：高使用组抑郁改善 5.84 分，低使用组 3.52 分，效应量 0.63；67.7% 反馈“有帮助”"
+        },
+        {
+          "id": "C-U026",
+          "card_type": "共识卡",
+          "granularity": "L2",
+          "evidence_level": "E2",
+          "claim": "目标设定理论基于 35 年实证研究，是少数被反复验证的动机理论；效应依赖目标具体性、难度与反馈等调节变量"
+        },
+        {
+          "id": "C-V004",
+          "card_type": "共识卡",
+          "granularity": "L2",
+          "evidence_level": "E2",
+          "claim": "教育反馈元分析覆盖 435 项研究、k=994、N>61,000"
+        }
+      ]
+    }
+  ]
+}

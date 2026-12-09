@@ -1,0 +1,87 @@
+# W6 验收问题草案（20 问）
+# 说明：真实问题应来自 20–30 个盲测画像 + 10–15 个轻量用户 intake；
+# 当前先用目标场景的 20 个代表问题跑通依据链，盲测后替换。
+# expected_type 为空表示不限；keyword 用于最小检索验收。
+
+- id: Q01
+  question: 2026 届高校毕业生规模有多大？
+  keyword: 2026届
+  expected_type: 事实卡
+- id: Q02
+  question: 当前青年失业率是什么水平？
+  keyword: 青年失业率
+  expected_type: 事实卡
+- id: Q03
+  question: 2026 年国考竞争有多激烈？
+  keyword: 国考
+  expected_type: 事实卡
+- id: Q04
+  question: 2025 年考研报名多少人？
+  keyword: 考研
+  expected_type: 事实卡
+- id: Q05
+  question: 普通本科毕业，第一份工作应该先看什么？
+  keyword: 第一份工作
+  expected_type: 共识卡
+- id: Q06
+  question: 没有实习经历，简历还能怎么写？
+  keyword: 简历
+  expected_type: 约定卡
+- id: Q07
+  question: 考公和就业怎么按个人情况判断？
+  keyword: 考公
+  expected_type: 约定卡
+  coverage: partial
+- id: Q08
+  question: 考公失败后还能走校招吗？
+  keyword: 应届
+  expected_type: 约定卡
+  coverage: partial
+- id: Q09
+  question: 国考岗位对专业和学历有什么硬限制？
+  keyword: 专业
+  expected_type: 约定卡
+- id: Q10
+  question: 三方协议违约金一般怎么处理？
+  keyword: 违约金
+  expected_type: 约定卡
+- id: Q11
+  question: 试用期最长可以多久？
+  keyword: 试用期
+  expected_type: 约定卡
+- id: Q12
+  question: 竞业限制能约束所有员工吗？
+  keyword: 竞业限制
+  expected_type: 约定卡
+- id: Q13
+  question: 国企工资总额是怎么定的？
+  keyword: 工资总额
+  expected_type: 约定卡
+- id: Q14
+  question: 银行为什么要延期支付奖金？
+  keyword: 延期支付
+  expected_type: 约定卡
+- id: Q15
+  question: 第一份工作的薪资预期怎么定？
+  keyword: 起薪
+  expected_type: 事实卡
+- id: Q16
+  question: 行业平均工资能直接当自己的起薪吗？
+  keyword: 平均工资
+  expected_type: 事实卡
+- id: Q17
+  question: 晋升就一定意味着成长吗？
+  keyword: 晋升
+  expected_type: 共识卡
+- id: Q18
+  question: 职业咨询或教练对毕业生有用吗？
+  keyword: 教练
+  expected_type: 共识卡
+- id: Q19
+  question: 选项越多，决策越容易吗？
+  keyword: 选项
+  expected_type: 共识卡
+- id: Q20
+  question: 为什么反馈比单纯给建议更有用？
+  keyword: 反馈
+  expected_type: 共识卡

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>知夏 · 原型 v5</title>
+<style>
+:root{
+  --paper:#f7f4ee; --card:#fffdf9; --ink:#211f1c; --sub:#6f6a62; --line:#e6e0d5;
+  --green:#3f6b4f; --green-soft:#e8efe8; --clay:#a4593c; --clay-soft:#f6e9e2;
+  --serif:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+.side{border-right:1px solid var(--line);padding:26px 18px;display:flex;flex-direction:column;gap:26px}
+.brand{display:flex;gap:12px;align-items:center}
+.ava{width:42px;height:42px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-family:var(--serif);font-size:19px}
+.brand .n{font-family:var(--serif);font-size:17px}
+.brand .s{font-size:12px;color:var(--sub);margin-top:2px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{all:unset;cursor:pointer;padding:10px 12px;border-radius:9px;font-size:14px;color:var(--sub)}
+.nav button.on{background:#efe9df;color:var(--ink)}
+.nav button:hover{background:#f1ece3}
+.side-foot{margin-top:auto;font-size:12px;color:var(--sub);line-height:1.7;border-top:1px solid var(--line);padding-top:16px}
+.main{padding:38px 44px 80px;max-width:900px}
+.screen{display:none} .screen.on{display:block}
+h1{font-family:var(--serif);font-size:26px;font-weight:600;margin:0 0 6px}
+.lede{color:var(--sub);font-size:14px;margin:0 0 26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+.task h2{font-size:20px;margin:0 0 10px;font-weight:600;line-height:1.45}
+.task .why{font-size:14px;color:var(--sub);line-height:1.7;margin:0 0 16px}
+.meta{display:flex;gap:18px;font-size:12.5px;color:var(--sub);margin-bottom:18px;flex-wrap:wrap}
+.meta b{color:var(--ink);font-weight:600}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+button.btn{all:unset;cursor:pointer;padding:10px 16px;border-radius:10px;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+button.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+button.btn:hover{transform:translateY(-1px)}
+button.btn.ghost{border-color:transparent;color:var(--sub)}
+.say{margin-top:26px;display:flex;gap:14px;align-items:flex-start}
+.say .txt{font-family:var(--serif);font-size:17px;line-height:1.85}
+.say .time{font-size:12px;color:var(--sub);margin-top:6px}
+.week{margin-top:30px;border-top:1px solid var(--line);padding-top:20px}
+.week h3{font-size:13px;color:var(--sub);font-weight:500;margin:0 0 10px}
+.week .row{display:flex;justify-content:space-between;font-size:14px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.week .row:last-child{border:0}
+.chat{max-width:720px}
+.msg{display:flex;gap:12px;margin-bottom:18px;align-items:flex-start}
+.msg .bub{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-family:var(--serif);font-size:16px;line-height:1.85;max-width:78%}
+.msg.me{flex-direction:row-reverse}
+.msg.me .bub{background:var(--green-soft);border-color:#d8e4d9;font-family:var(--sans);font-size:15px}
+.msg .bub p{margin:0 0 10px} .msg .bub p:last-child{margin:0}
+.inputbar{display:flex;gap:10px;margin-top:26px}
+.inputbar input{flex:1;padding:13px 15px;border:1px solid var(--line);border-radius:11px;background:#fff;font-size:15px;font-family:var(--sans)}
+.inputbar input:focus{outline:2px solid var(--green-soft);border-color:var(--green)}
+.judge{margin-top:8px;border-left:2px solid var(--clay);padding:2px 0 2px 16px}
+.judge .lbl{font-size:12px;color:var(--clay);letter-spacing:.04em}
+.judge .four{font-size:13.5px;color:var(--sub);line-height:1.8;margin-top:8px;display:none}
+.judge.open .four{display:block}
+.judge .toggle{all:unset;cursor:pointer;font-size:12.5px;color:var(--sub);border-bottom:1px dotted var(--sub);margin-top:10px}
+.exp{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--green);background:var(--green-soft);border-radius:999px;padding:4px 10px;margin-top:10px}
+.road{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:22px 24px;margin-bottom:16px}
+.road h3{font-family:var(--serif);font-size:19px;margin:0 0 4px}
+.road .tag{font-size:12px;color:var(--sub);margin-bottom:14px}
+.road dl{display:grid;grid-template-columns:96px 1fr;gap:8px 16px;margin:0;font-size:14px;line-height:1.75}
+.road dt{color:var(--sub);font-size:13px}
+.road dd{margin:0}
+.ledger{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ledger th,.ledger td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.ledger th{font-weight:500;color:var(--sub);font-size:12.5px;background:#fbf8f2}
+.ledger tr:last-child td{border-bottom:0}
+.stage{display:flex;gap:14px;padding:14px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.stage .dot{width:8px;height:8px;border-radius:50%;background:var(--green);margin-top:7px;flex:0 0 auto}
+.stage.done .dot{background:#c9c2b6}
+.stage .m{color:var(--sub);font-size:12.5px;margin-top:3px}
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:820px){.app{grid-template-columns:1fr}.side{flex-direction:row;align-items:center;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}.side-foot{display:none}.nav{flex-direction:row}.main{padding:24px 18px 60px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="ava">知</div><div><div class="n">知夏</div><div class="s">成长学姐</div></div></div>
+    <nav class="nav">
+      <button class="on" data-go="today">今天</button>
+      <button data-go="chat">聊聊</button>
+      <button data-go="file">档案</button>
+    </nav>
+    <div class="side-foot">
+      第 1 周 · 阶段：拿下第一个 offer<br>
+      她记得你的 7 件事
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="screen on" id="today">
+      <h1>今天</h1>
+      <p class="lede">不着急，一件事做完就行。</p>
+
+      <div class="card task" id="taskCard">
+        <h2>把投过的二十个岗位列成一张表</h2>
+        <p class="why">你说投了二十份没回音。先别改简历，先看它们是不是全挤在一个池子里。</p>
+        <div class="meta"><span>成本 <b>40 分钟</b></span><span>谁来验证 <b>你自己看</b></span><span>截止 <b>周五</b></span></div>
+        <div class="acts">
+          <button class="btn primary" onclick="done()">做完了</button>
+          <button class="btn" onclick="swap()">换一件</button>
+          <button class="btn ghost" onclick="rest()">今天不想动</button>
+        </div>
+      </div>
+
+      <div class="say">
+        <div class="ava">知</div>
+        <div>
+          <div class="txt" id="sayText">昨天那家没回音。先别急着改简历——你投的都是哪几个平台？</div>
+          <div class="time">今天 09:12</div>
+        </div>
+      </div>
+
+      <div class="week">
+        <h3>这周</h3>
+        <div class="row"><span>周三 20:00 · 复盘</span><span>投了几家，卡在哪</span></div>
+        <div class="row"><span>周五 · 看表</span><span>渠道、岗位、时间</span></div>
+      </div>
+    </section>
+
+    <section class="screen" id="chat">
+      <h1>聊聊</h1>
+      <p class="lede">想到什么说什么。她不一定马上回，但会记得。</p>
+      <div class="chat" id="log">
+        <div class="msg me"><div class="bub"><p>我投了几份简历没回音</p></div></div>
+        <div class="msg"><div class="ava">知</div><div class="bub"><p>几份？</p></div></div>
+        <div class="msg me"><div class="bub"><p>十几份吧</p></div></div>
+        <div class="msg"><div class="ava">知</div><div class="bub">
+          <p>十几份不算多。都投的同一类岗吗？</p>
+          <p>先别改简历。把投过的列出来，我看看是不是全挤在一个池子里。</p>
+        </div></div>
+        <div class="msg me"><div class="bub"><p>我妈非让我考公，我不想考</p></div></div>
+        <div class="msg"><div class="ava">知</div><div class="bub">
+          <p>她怕的是什么？怕你不稳定，还是怕你空窗。</p>
+          <p>这两个不一样。怕空窗，我们能算给她看；要稳定，那没得谈。</p>
+          <div class="judge" id="judge">
+            <div class="lbl">我给个判断</div>
+            <p style="margin:6px 0 0">先按你的想法走，但给自己留三个月。</p>
+            <button class="toggle" onclick="document.getElementById('judge').classList.toggle('open')">为什么</button>
+            <div class="four">
+              条件：你手上有能撑三个月的钱，且这三个月内真的去投。<br>
+              代价：这三个月你不能反悔，也不能指望家里兜底。<br>
+              我会改口：如果你妈那边其实能提供岗位，这条路就不成立。
+            </div>
+          </div>
+        </div></div>
+        <div class="msg me"><div class="bub"><p>汉语言文学能报哪些岗</p></div></div>
+        <div class="msg"><div class="ava">知</div><div class="bub">
+          <p>能报的比你想的少，但不是没有。专业目录卡得比学历还死。</p>
+          <p>你今年还保留应届身份吗？这个比专业更影响你能报什么。</p>
+          <span class="exp">查过 · 国家公务员局 2025-10 公告</span>
+        </div></div>
+      </div>
+      <div class="inputbar">
+        <input id="in" placeholder="想跟她说点什么…" onkeydown="if(event.key==='Enter')send()">
+        <button class="btn primary" onclick="send()">说</button>
+      </div>
+    </section>
+
+    <section class="screen" id="file">
+      <h1>档案</h1>
+      <p class="lede">你走过的路、做过的判断，都在这儿。可以随时改。</p>
+
+      <h3 style="font-size:14px;color:var(--sub);font-weight:500;margin:28px 0 12px">三条路</h3>
+
+      <div class="road">
+        <h3>先就业，边做边看</h3>
+        <div class="tag">她在 11 月 28 日给你写的 · 还没定</div>
+        <dl>
+          <dt>一年后</dt><dd>在杭州做运营或行政，早九晚六，周末能回家一趟。工资不高，但不用再问家里要钱。</dd>
+          <dt>要拿出</dt><dd>三个月的时间和一次搬家的钱。</dd>
+          <dt>最可能卡在</dt><dd>投了没回音，然后开始怀疑自己。</dd>
+          <dt>什么信号撤</dt><dd>连续两个月零面试，且岗位要求普遍高于你的经历。</dd>
+          <dt>我为什么觉得适合</dt><dd>你怕的不是累，是空着。先落地，你才有得选。</dd>
+          <dt>什么时候再聊</dt><dd>12 月 20 日</dd>
+        </dl>
+      </div>
+
+      <div class="road">
+        <h3>回家考公，考一年</h3>
+        <div class="tag">她在 11 月 28 日给你写的 · 你倾向这条</div>
+        <dl>
+          <dt>一年后</dt><dd>在老家，每天六小时书，周末帮家里看店。考试在三月。</dd>
+          <dt>要拿出</dt><dd>一年不工作的成本，和家里的耐心。</dd>
+          <dt>最可能卡在</dt><dd>十二月开始怀疑，三月考完如果没上，四月最难受。</dd>
+          <dt>什么信号撤</dt><dd>岗位表出来，你的专业能报的不到三个。</dd>
+          <dt>我为什么觉得适合</dt><dd>你敢坐得住，这一点比大多数人强。但你得先确认能报。</dd>
+          <dt>什么时候再聊</dt><dd>公告出来那天</dd>
+        </dl>
+      </div>
+
+      <h3 style="font-size:14px;color:var(--sub);font-weight:500;margin:32px 0 12px">判断台账</h3>
+      <table class="ledger">
+        <tr><th>时间</th><th>当时怎么判的</th><th>后来</th></tr>
+        <tr><td>11-28</td><td>先投杭州，别回家考公</td><td>你投了 20 份，没回音</td></tr>
+        <tr><td>12-02</td><td>简历的问题小于渠道的问题</td><td>待验证，等你把表列出来</td></tr>
+        <tr><td>12-05</td><td>你妈反对的是空窗，不是工作</td><td>你说她其实怕你闲着</td></tr>
+      </table>
+
+      <h3 style="font-size:14px;color:var(--sub);font-weight:500;margin:32px 0 12px">走到哪了</h3>
+      <div class="stage done"><div class="dot"></div><div><b>定方向</b><div class="m">11-28 完成 · 选了两条路并行</div></div></div>
+      <div class="stage"><div class="dot"></div><div><b>拿下第一个 offer</b><div class="m">进行中 · 第 1 周</div></div></div>
+      <div class="stage"><div class="dot"></div><div><b>入职 90 天</b><div class="m">还没到</div></div></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var screens = document.querySelectorAll('.screen');
+var navs = document.querySelectorAll('.nav button');
+function go(name){
+  screens.forEach(function(s){ s.classList.toggle('on', s.id === name); });
+  navs.forEach(function(b){ b.classList.toggle('on', b.dataset.go === name); });
+  window.scrollTo(0,0);
+}
+navs.forEach(function(b){ b.onclick = function(){ go(b.dataset.go); }; });
+
+var toastEl = document.getElementById('toast');
+function toast(t){ toastEl.textContent = t; toastEl.classList.add('on'); setTimeout(function(){ toastEl.classList.remove('on'); }, 1800); }
+
+function done(){
+  document.getElementById('taskCard').innerHTML =
+    '<h2>做完了。</h2><p class="why">明天给你换成「给投过的岗位做一次复盘」，晚上聊。</p>' +
+    '<div class="acts"><button class="btn" onclick="go('chat')">现在说说</button></div>';
+  document.getElementById('sayText').textContent = '行。表列出来我们再谈改不改简历——先看数据，别先怪自己。';
+  toast('记下了');
+}
+function swap(){
+  document.getElementById('taskCard').querySelector('h2').textContent = '把每月真实支出算清楚';
+  document.getElementById('taskCard').querySelector('.why').textContent = '你手头的钱能撑几个月，这个数决定你能不能全职备考。';
+  toast('换了一件');
+}
+function rest(){
+  document.getElementById('sayText').textContent = '行，今天不动。我挪到明天，不催你。';
+  toast('今天先歇着');
+}
+function send(){
+  var el = document.getElementById('in'); var v = el.value.trim(); if(!v) return;
+  el.value = '';
+  var log = document.getElementById('log');
+  var me = document.createElement('div'); me.className = 'msg me';
+  me.innerHTML = '<div class="bub"><p></p></div>'; me.querySelector('p').textContent = v;
+  log.appendChild(me);
+  var bot = document.createElement('div'); bot.className = 'msg';
+  bot.innerHTML = '<div class="ava">知</div><div class="bub"><p>嗯，我在听。这条我记下了，晚点回你。</p></div>';
+  setTimeout(function(){ log.appendChild(bot); log.scrollIntoView({block:'end'}); }, 500);
+  window.scrollTo(0, document.body.scrollHeight);
+}
+</script>
+</body>
+</html>

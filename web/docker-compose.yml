@@ -1,0 +1,55 @@
+# 所有可配置项来自 .env；本文件不需要改
+services:
+  companion:
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: ${IMAGE_NAME:-companion-app}:${IMAGE_TAG:-local}
+    container_name: ${CONTAINER_NAME:-companion-app}
+    restart: ${RESTART_POLICY:-unless-stopped}
+    env_file: .env
+    environment:
+      PORT: ${APP_PORT:-8080}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://127.0.0.1:8080}
+      TZ: ${TZ:-Asia/Shanghai}
+      MAX_BODY_BYTES: ${MAX_BODY_BYTES:-1000000}
+      READ_ONLY: ${READ_ONLY:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      KB_DB: ${KB_DB:-/data/kb.sqlite3}
+      WIKI_DIR: ${WIKI_DIR:-/data/memory-wiki}
+      SAG_HOME: ${SAG_HOME:-/data/sag-home}
+      SAG_BIN: ${SAG_BIN:-sag}
+      WIKI_AUTO_INDEX: ${WIKI_AUTO_INDEX:-true}
+      DAILY_INGEST_ENABLED: ${DAILY_INGEST_ENABLED:-false}
+      REMINDER_WEBHOOK_URL: ${REMINDER_WEBHOOK_URL:-}
+      REMINDER_CHECK_SECONDS: ${REMINDER_CHECK_SECONDS:-3600}
+      REMINDER_TIMEOUT_SECONDS: ${REMINDER_TIMEOUT_SECONDS:-8}
+      DAILY_LLM_CALLS: ${DAILY_LLM_CALLS:-300}
+      DAILY_DECISION_CALLS: ${DAILY_DECISION_CALLS:-600}
+      DECISION_TIMEOUT_SECONDS: ${DECISION_TIMEOUT_SECONDS:-12}
+      DECISION_MIN_CONFIDENCE: ${DECISION_MIN_CONFIDENCE:-0.55}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-45}
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${HOST_PORT:-8080}:${APP_PORT:-8080}"
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # 日志轮转：默认 json-file 不限量，跑久了会撑满磁盘
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # 资源上限：防单个进程把宿主机拖垮
+    mem_limit: ${APP_MEM_LIMIT:-768m}
+    memswap_limit: ${APP_MEM_LIMIT:-768m}
+    pids_limit: ${APP_PIDS_LIMIT:-256}
