@@ -540,8 +540,8 @@ class ApiTest(unittest.TestCase):
         with urllib.request.urlopen(r, timeout=15) as resp:
             self.assertIn("application/json", resp.headers.get("Content-Type", ""))
             data = json.loads(resp.read().decode())
-        self.assertEqual(data["mode"], "rules")
-        self.assertTrue(data["reply"])
+        self.assertEqual(data["mode"], "unavailable")
+        self.assertIn("断了", data["reply"])
 
     def test_chat_degraded_field_present_shape(self):
         code, data = self.req("POST", "/api/v1/chat", {"message": "我最近有点累"})

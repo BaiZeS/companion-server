@@ -699,6 +699,7 @@ function think(fn, ms) {
 async function startChat() {
   if (state.started) return;
   state.started = true;
+  startInboxPoll();
   try {
     const d = await api('/api/v1/cards');
     state.cards = d.cards || [];
@@ -725,6 +726,26 @@ async function startChat() {
   }, 500);
 }
 
+let lastTurnId = 0;
+let inboxTimer = null;
+
+function startInboxPoll() {
+  if (inboxTimer) return;
+  inboxTimer = setInterval(async () => {
+    try {
+      const d = await api('/api/v1/inbox?after_id=' + lastTurnId);
+      (d.turns || []).forEach(t => {
+        lastTurnId = Math.max(lastTurnId, t.id || 0);
+        const w = document.createElement('div');
+        w.className = 'msg bot';
+        w.innerHTML = avatar() + '<div class="bub"><div class="warm">' + renderMentor(t.content) + '</div></div>';
+        log.appendChild(w);
+        log.scrollTop = log.scrollHeight;
+      });
+    } catch (e) { /* 网络抖动不打扰 */ }
+  }, 15000);
+}
+
 async function restoreChat() {
   // 刷新一次不该等于重新认识一遍。历史接口早就有，之前前端从不调用。
   let turns = [];
@@ -733,6 +754,7 @@ async function restoreChat() {
     turns = (d.turns || []).slice(-20);
   } catch (e) { return; }
   if (!turns.length) return;
+  turns.forEach(t => { lastTurnId = Math.max(lastTurnId, t.id || 0); });
   turns.forEach(t => {
     if (t.role === 'mentor') {
       const w = document.createElement('div');

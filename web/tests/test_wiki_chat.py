@@ -129,13 +129,12 @@ class BehaviorWikiTest(unittest.TestCase):
 
 
 class ChatTest(unittest.TestCase):
-    def test_rule_reply_speaks_plainly(self):
+    def test_no_model_reports_unavailable(self):
         out = chat.respond("我很焦虑，不敢投", constraints=[{"key": "economic_buffer_months", "value": "3"}],
                            cards=[], memories=[], history=[])
-        self.assertEqual(out["mode"], "rules")
+        self.assertEqual(out["mode"], "unavailable")
+        self.assertIn("断了", out["reply"])
         self.assertNotIn("###", out["reply"])
-        self.assertNotIn("证据", out["reply"])
-        self.assertIn("如果", out["reply"])
 
     def test_no_internal_jargon_in_reply(self):
         out = chat.respond("这个行业怎么样", constraints=[], cards=[], memories=[], history=[])
@@ -165,12 +164,14 @@ class ChatTest(unittest.TestCase):
         self.assertFalse(chat.is_safe_update("city_lock", "已报名/未报名"))
         self.assertFalse(chat.is_safe_update("city_lock", ""))
 
-    def test_model_not_configured_uses_rules(self):
+    def test_model_not_configured_says_unavailable(self):
         old = (chat.LLM_BASE_URL, chat.LLM_MODEL)
         chat.LLM_BASE_URL, chat.LLM_MODEL = "", ""
         try:
             self.assertFalse(chat.model_configured())
-            self.assertEqual(chat.respond("x", constraints=[], cards=[], memories=[], history=[])["mode"], "rules")
+            out = chat.respond("x", constraints=[], cards=[], memories=[], history=[])
+            self.assertEqual(out["mode"], "unavailable")
+            self.assertIn("断了", out["reply"])
         finally:
             chat.LLM_BASE_URL, chat.LLM_MODEL = old
 

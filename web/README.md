@@ -112,6 +112,8 @@ cd companion-server/web
 
 全部配置以 `.env.example` 为准，代码里没有第二份配置。改完 `./deploy.sh restart` 生效。
 
+对话模型默认走 qwen-token-plan 的 `deepseek-v4.1-flash-1017`，基址 `https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1`（注意是 qianwen**a**iapi）。模型不可用时不再走本地规则话术，直接回一句"我这会儿断了"，`mode=unavailable`，便于统计回退率。
+
 ## 安全约束
 
 | 项 | 现在怎么做的 |

@@ -54,7 +54,7 @@ class FallbackTest(unittest.TestCase):
 class PromptTest(unittest.TestCase):
     def test_prompt_forbids_internal_jargon(self):
         self.assertIn("证据不足", voice.SYSTEM_PROMPT)  # 作为禁止项出现
-        self.assertIn("不要写小标题", voice.SYSTEM_PROMPT)
+        self.assertIn("不总结", voice.SYSTEM_PROMPT)
         self.assertIn("如果……就……", voice.SYSTEM_PROMPT)
 
     def test_prompt_keeps_persona_boundaries(self):

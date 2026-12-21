@@ -15,7 +15,17 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 
-import voice  # noqa: E402  同目录模块，web/ 已在 sys.path 上
+import persona  # noqa: E402  同目录模块，web/ 已在 sys.path 上
+import voice  # noqa: E402
+
+UNAVAILABLE = voice.UNAVAILABLE
+
+INDUSTRY_PROMPT = """把下面这条信息说给对方听，像你刷到时顺手发过去的一句。
+- 一两句，不超过 40 个字。
+- 带上出处和日期，说成"人社部今年九月的指引"这种，不要念文件名。
+- 日期按给的日期说，别改写成"昨天""最近"；日期不确定就不说日期。
+- 不要"刚看到一条""跟你对得上""分享给你"这种开头。
+- 说清这条跟他有什么关系；说不清就只说事实。"""
 
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "").rstrip("/")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
@@ -77,7 +87,8 @@ def _call_llm(messages: list[dict]) -> str:
     payload = {
         "model": LLM_MODEL,
         "messages": messages,
-        "temperature": 0.3,
+        "temperature": 0.8,
+        "enable_thinking": False,
         "max_tokens": 700,
     }
     req = urllib.request.Request(
@@ -100,9 +111,14 @@ def _context_block(constraints: list[dict], cards: list[dict], memories: list[di
     lines.append("【知识卡】")
     if cards:
         for c in cards[:4]:
-            lines.append(f"- [{c.get('evidence_level')}|{c.get('valid_from')}] {c.get('claim')}")
+            head = f"- [{c.get('evidence_level') or '未标级'}|{c.get('valid_from') or '无日期'}] {c.get('claim')}"
+            srcs = c.get("sources") or []
+            if srcs:
+                s0 = srcs[0]
+                head += f"（来源：{s0.get('source_name') or '未署名'} {s0.get('url') or ''}）"
+            lines.append(head)
     else:
-        lines.append("- 无匹配证据，必须说“证据不足”")
+        lines.append("- 没有匹配的知识卡。不知道就说不知道，别编，也别说“证据不足”")
     lines.append("")
     lines.append("【已知记忆】")
     for m in memories[:6]:
@@ -148,9 +164,11 @@ def rule_reply(message: str, constraints: list[dict], cards: list[dict]) -> str:
 
 
 def build_messages(message: str, *, constraints: list[dict], cards: list[dict],
-                   memories: list[dict], history: list[dict], style_hint: str = "") -> list[dict]:
+                   memories: list[dict], history: list[dict], style_hint: str = "",
+                   context_note: str = "") -> list[dict]:
     """拼模型输入。流式与非流式共用，避免两条链路的提示词走偏。"""
-    msgs = [{"role": "system", "content": SYSTEM_PROMPT}]
+    msgs = [{"role": "system", "content": persona.PERSONA + "\n\n" + SYSTEM_PROMPT},
+            {"role": "system", "content": persona.today_block()}]
     if style_hint:
         # 贴着对方自己的说话方式；语气可以让步，判断和边界不让步
         style_msg = (
@@ -160,6 +178,8 @@ def build_messages(message: str, *, constraints: list[dict], cards: list[dict],
         )
         msgs.append({"role": "system", "content": style_msg})
     msgs.append({"role": "system", "content": _context_block(constraints, cards, memories)})
+    if context_note:
+        msgs.append({"role": "system", "content": context_note})
     for h in history[-6:]:
         msgs.append({"role": "assistant" if h.get("role") == "mentor" else "user",
                      "content": h.get("content", "")})
@@ -167,23 +187,41 @@ def build_messages(message: str, *, constraints: list[dict], cards: list[dict],
     return msgs
 
 
+def compose_industry_line(claim: str, source: str = "", when: str = "") -> str:
+    """把知识卡说成人话；模型不可用时返回空串，由调用方兜底。"""
+    if not model_configured():
+        return ""
+    msgs = [{"role": "system", "content": persona.PERSONA + "\n\n" + INDUSTRY_PROMPT},
+            {"role": "user", "content": f"信息：{claim}\n出处：{source or '知识库'}\n日期：{when or '未标日期'}"}]
+    try:
+        return voice.sanitize(_call_llm(msgs)).strip()
+    except Exception:
+        return ""
+
+
 def respond(message: str, *, constraints: list[dict], cards: list[dict],
             memories: list[dict], history: list[dict], allow_model: bool = True,
-            style_hint: str = "") -> dict:
-    """返回 {reply, mode, updates}。模型不可用或失败时退回规则，不静默装成功。"""
-    if model_configured() and allow_model:
+            style_hint: str = "", context_note: str = "") -> dict:
+    """返回 {reply, mode, updates}。模型不可用时明确说不可用，不做本地兜底。"""
+    if not model_configured():
+        return {"reply": voice.UNAVAILABLE, "mode": "unavailable",
+                "updates": [], "error": "model not configured"}
+    if not allow_model:
+        return {"reply": voice.UNAVAILABLE, "mode": "unavailable",
+                "updates": [], "error": "quota exhausted"}
+    try:
         msgs = build_messages(message, constraints=constraints, cards=cards,
-                              memories=memories, history=history, style_hint=style_hint)
-        try:
-            reply = _call_llm(msgs)
-            if reply:
-                return {"reply": voice.sanitize(strip_update_lines(reply)), "mode": "llm",
-                        "updates": _extract_updates(reply)}
-        except Exception as exc:  # 网络/鉴权/超时都退回规则，并说明原因
-            fallback = rule_reply(message, constraints, cards)
-            return {"reply": fallback, "mode": "rules-fallback",
-                    "updates": [], "error": str(exc)[:200]}
-    return {"reply": rule_reply(message, constraints, cards), "mode": "rules", "updates": []}
+                              memories=memories, history=history, style_hint=style_hint,
+                              context_note=context_note)
+        reply = _call_llm(msgs)
+        if reply:
+            return {"reply": voice.sanitize(strip_update_lines(reply)), "mode": "llm",
+                    "updates": _extract_updates(reply)}
+        return {"reply": voice.UNAVAILABLE, "mode": "unavailable",
+                "updates": [], "error": "empty reply"}
+    except Exception as exc:  # 网络/鉴权/超时：如实告知，不拿规则话术顶
+        return {"reply": voice.UNAVAILABLE, "mode": "unavailable",
+                "updates": [], "error": str(exc)[:200]}
 
 
 KNOWN_KEYS = {
@@ -423,7 +461,8 @@ def _call_llm_stream(messages: list[dict]):
     payload = {
         "model": LLM_MODEL,
         "messages": messages,
-        "temperature": 0.3,
+        "temperature": 0.8,
+        "enable_thinking": False,
         "max_tokens": 700,
         "stream": True,
     }
@@ -480,14 +519,20 @@ def _visible_text(raw: str) -> str:
 
 
 def respond_stream(message: str, *, constraints: list[dict], cards: list[dict],
-                   memories: list[dict], history: list[dict], style_hint: str = ""):
+                   memories: list[dict], history: list[dict], style_hint: str = "",
+                   context_note: str = ""):
     """流式版本：随时推送"当前可见全文"快照，最后给完整结果。
 
     推全文而不是增量：这样清洗（sanitize）可以在每一帧重新作用于整段文本，
     永远和最终结果一致，客户端也只需要整体替换，不会出现半截句子残留。
     """
+    if not model_configured():
+        yield {"text": voice.UNAVAILABLE}
+        yield {"done": True, "reply": voice.UNAVAILABLE, "mode": "unavailable", "updates": []}
+        return
     msgs = build_messages(message, constraints=constraints, cards=cards,
-                          memories=memories, history=history, style_hint=style_hint)
+                          memories=memories, history=history, style_hint=style_hint,
+                          context_note=context_note)
     raw_parts: list[str] = []
     last_push = 0.0
     sent = ""

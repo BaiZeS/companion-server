@@ -40,6 +40,7 @@ import notify as notify_mod  # noqa: E402
 import auth as auth_mod  # noqa: E402
 import style as style_mod  # noqa: E402
 import research as research_mod  # noqa: E402
+import proactive  # noqa: E402
 from kb import daily as daily_mod  # noqa: E402
 import threading
 import time  # noqa: E402
@@ -233,6 +234,7 @@ def init_app() -> None:
         print(f"wiki 迁移失败：{exc}", flush=True)
     APP_DB.parent.mkdir(parents=True, exist_ok=True)
     conn = store.init_db(APP_DB)
+    proactive.init(conn)
     store.create_user(conn, DEFAULT_USER)
     try:
         auth_mod.ensure_columns(conn)   # 老库补列：用户名、密码、skill 密钥
@@ -733,7 +735,7 @@ class Handler(BaseHTTPRequestHandler):
         for r in rows:
             out.append({"id": r.get("id"), "claim": r.get("claim"),
                         "card_type": r.get("card_type"), "evidence_level": r.get("evidence_level"),
-                        "valid_from": r.get("valid_from")})
+                        "valid_from": r.get("valid_from"), "sources": (r.get("sources") or [])[:2]})
         return out
 
     def knowledge(self, keyword: str | None, card_type: str | None = None, granularity: str | None = None) -> list[dict]:
@@ -854,7 +856,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             for ev in chat_mod.respond_stream(
                     message, constraints=cons, cards=cards, memories=mems,
-                    history=history, style_hint=style_hint):
+                    history=history, style_hint=style_hint,
+                    context_note=proactive.memory_block(conn, current_user())):
                 if ev.get("text") is not None:
                     parts.append(ev["text"])
                     self.sse_send({"text": ev["text"]})
@@ -863,13 +866,13 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             sys.stderr.write(f"[chat] stream failed user={current_user()}: {exc}\n")
             if not parts:
-                # 一个字都没出来：退回规则，别让用户对着空气等
-                fallback = chat_mod.rule_reply(message, cons, cards)
+                # 一个字都没出来：如实说不可用，不拿规则话术顶
+                fallback = chat_mod.UNAVAILABLE
                 parts.append(fallback)
                 self.sse_send({"text": fallback})
-                return {"reply": fallback, "mode": "rules-fallback", "updates": [],
+                return {"reply": fallback, "mode": "unavailable", "updates": [],
                         "error": safe_error(exc, "模型暂时不可用")}
-            return {"reply": parts[-1].strip(), "mode": "rules-fallback",
+            return {"reply": parts[-1].strip(), "mode": "degraded",
                     "updates": [], "error": safe_error(exc, "模型暂时不可用")}
         return {"reply": (final or {}).get("reply") or (parts[-1] if parts else ""),
                 "mode": (final or {}).get("mode", "llm"),
@@ -984,6 +987,23 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {"sag_available": wiki_mod.sag_available(),
                                             "backend": "fts5",
                                             "dir": str(wiki_mod.WIKI_DIR)})
+            if path == "/api/v1/inbox":
+                after = int(q.get("after_id") or 0)
+                conn = app_conn()
+                try:
+                    rows = [dict(r) for r in conn.execute(
+                        "SELECT id,content,meta_json,created_at FROM chat_turns "
+                        "WHERE user_id=? AND role='mentor' AND id>? "
+                        "AND meta_json LIKE '%\"proactive\": true%' ORDER BY id",
+                        (current_user(), after))]
+                    turns = []
+                    for r in rows:
+                        meta = json.loads(r.pop("meta_json") or "{}")
+                        r["meta"] = meta
+                        turns.append(r)
+                    return self.send_json(200, {"turns": turns})
+                finally:
+                    conn.close()
             if path == "/api/v1/chat/history":
                 conn = app_conn()
                 try:
@@ -1211,6 +1231,7 @@ class Handler(BaseHTTPRequestHandler):
                 "SELECT topic,content FROM memory_items WHERE user_id=? AND status='active' ORDER BY updated_at DESC LIMIT 10",
                 (current_user(),))]
             history = store.list_turns(conn, current_user(), 10)
+            proactive.log_event(conn, current_user(), "say", message)
 
             # 危机信号优先：直接给资源，不分析、不追问、不写更新
             crisis = chat_mod.detect_crisis(message)
@@ -1256,11 +1277,12 @@ class Handler(BaseHTTPRequestHandler):
             if not stream_ok:
                 out = chat_mod.respond(message, constraints=cons, cards=cards,
                                        memories=mems, history=history, allow_model=use_model,
-                                       style_hint=style_hint)
+                                       style_hint=style_hint,
+                                       context_note=proactive.memory_block(conn, current_user()))
             if out.get("mode") == "llm":
                 quota_mod.consume(conn, current_user(), "llm")
             elif not use_model:
-                out["notice"] = "今天的模型额度用完了，先按规则回答。"
+                out["notice"] = "今天的额度用完了，明天再来。"
             changes = chat_mod.apply_updates(store, conn, current_user(), out.get("updates") or [], eid)
             out["applied_updates"] = changes["applied"]
             out["pending_updates"] = changes["pending"]
@@ -1272,6 +1294,10 @@ class Handler(BaseHTTPRequestHandler):
             store.add_turn(conn, current_user(), "mentor", out["reply"],
                            {"mode": out["mode"], "updates": changes["applied"],
                             "pending_updates": changes["pending"]})
+            try:
+                proactive.capture(conn, current_user(), out["reply"])
+            except Exception as exc:
+                sys.stderr.write(f"[commit] capture failed: {exc}\n")
             try:
                 wiki_mod.sync_user(conn, current_user())
                 wiki_mod.append_dialogue(
@@ -1719,6 +1745,17 @@ class Handler(BaseHTTPRequestHandler):
                 finally:
                     conn.close()
                 return self.send_json(200, {"behavior_log": enabled})
+            if path == "/api/v1/commitment":
+                text = str(data.get("text", "")).strip()
+                due = str(data.get("due_date", "")).strip() or datetime.now().date().isoformat()
+                if not text:
+                    return self.fail(400, "text 不能为空")
+                conn = app_conn()
+                try:
+                    cid = proactive.add_commitment(conn, current_user(), text, due)
+                finally:
+                    conn.close()
+                return self.send_json(201, {"id": cid, "due_date": due})
             if path == "/api/v1/chat":
                 message = str(data.get("message", "")).strip()
                 if not message:
@@ -1910,12 +1947,83 @@ def all_user_ids() -> list[str]:
         conn.close()
 
 
+def industry_push(conn, user_id: str) -> list[str]:
+    """每天最多一条：知识库里看得到跟你对得上的新东西，她主动说一句。"""
+    today = datetime.now().date().isoformat()
+    if conn.execute(
+            "SELECT 1 FROM p_events WHERE user_id=? AND kind='industry_push' "
+            "AND substr(created_at,1,10)=?", (user_id, today)).fetchone():
+        return []
+    keywords: list[str] = []
+    for r in conn.execute("SELECT key,value FROM constraints WHERE user_id=?", (user_id,)):
+        if r[0] in ("major", "exam_track") and str(r[1]).strip():
+            keywords.append(str(r[1]).strip())
+    for r in conn.execute("SELECT text FROM p_events WHERE user_id=? AND kind='say' "
+                          "ORDER BY id DESC LIMIT 4", (user_id,)):
+        try:
+            keywords.extend(chat_mod.kb_keywords(str(r[0])))
+        except Exception:
+            pass
+    keywords.extend(["面试", "简历", "考公", "就业"])
+    seen_kw: set[str] = set()
+    rows: list[dict] = []
+    kconn = kb_conn()
+    try:
+        for kw in keywords:
+            if not kw or kw in seen_kw:
+                continue
+            seen_kw.add(kw)
+            rows = kb_query.search(kconn, keyword=kw, limit=3)
+            if rows:
+                break
+    finally:
+        kconn.close()
+    for r in rows:
+        claim = (r.get("claim") or "").strip()
+        if len(claim) < 10:
+            continue
+        if conn.execute("SELECT 1 FROM p_events WHERE user_id=? AND kind='industry_push' AND text=?",
+                        (user_id, claim[:120])).fetchone():
+            continue
+        src = (r.get("sources") or [{}])[0]
+        name = src.get("source_name") or "知识库"
+        when = (r.get("valid_from") or "")[:10]
+        try:
+            line = chat_mod.compose_industry_line(claim, name, when)
+        except Exception:
+            line = ""
+        if not line:
+            tail = f"（{name}，{when}）" if when else f"（{name}）"
+            line = f"刚看到一条，跟你对得上：{claim[:60]}{tail}"
+        text = line[:120]
+        proactive.enqueue(conn, user_id, text, reason="industry")
+        proactive.log_event(conn, user_id, "industry_push", claim[:120])
+        return [text]
+    return []
+
+
 def main() -> None:
     init_app()
     decision_mod.BUDGET = decision_budget
     if notify_mod.start(app_conn, all_user_ids):
         print("reminder webhook enabled", flush=True)
     threading.Thread(target=ingest_scheduler, daemon=True, name="ingest").start()
+    proactive.start(app_conn, all_user_ids, store)
+
+    def industry_loop():
+        while True:
+            try:
+                c = app_conn()
+                try:
+                    for uid in all_user_ids():
+                        industry_push(c, uid)
+                finally:
+                    c.close()
+            except Exception as exc:
+                print(f"[industry] {exc}", flush=True)
+            time.sleep(3600)
+
+    threading.Thread(target=industry_loop, daemon=True, name="industry").start()
     port = int(os.getenv("PORT", "8080"))
     httpd = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     print(f"companion web listening on :{port}", flush=True)
