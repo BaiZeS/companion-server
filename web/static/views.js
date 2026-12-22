@@ -739,10 +739,17 @@ function paintMemory(view) {
   } else if (tab === 'memories') {
     if ((S.memories || []).length) {
       const layerName = { short: '最近', mid: '这阵子', long: '长期' };
+      const kindName = { fact: '事实', preference: '偏好', event: '事件', goal: '目标', concern: '心事', relationship: '关系', boundary: '边界', pattern: '模式', note: '小事' };
       body = `<div class="memo-list">${S.memories.map(m => `
         <article class="memo-card ${m.status === 'active' ? 'active' : 'pending'}">
-          <span class="memo-top"><i class="pill soft">${esc(layerName[m.layer] || m.layer || '记忆')}</i><span>${m.status === 'active' ? '她记下了' : '待确认'} · ${esc(fmtDate(m.updated_at || m.created_at))}</span></span>
+          <span class="memo-top"><i class="pill soft">${esc(kindName[m.kind] || layerName[m.layer] || m.layer || '记忆')}</i><span>${m.status === 'active' ? '她记下了' : '待你确认'} · ${esc(fmtDate(m.occurred_at || m.updated_at || m.created_at))}</span></span>
           <b>${esc(m.topic || '一件小事')}</b><p>${esc(m.content)}</p>
+          ${m.evidence_quote ? `<small class="memo-quote">你当时说：「${esc(m.evidence_quote)}」</small>` : ''}
+          <div class="memo-acts">
+            ${m.status !== 'active' ? `<button class="memo-act on" data-act="confirmMemory" data-id="${esc(m.id)}">留下</button>` : ''}
+            <button class="memo-act" data-act="editMemory" data-id="${esc(m.id)}" data-content="${esc(m.content || '')}">改一改</button>
+            <button class="memo-act danger" data-act="deleteMemory" data-id="${esc(m.id)}">忘掉</button>
+          </div>
         </article>`).join('')}</div>`;
     } else {
       body = `<div class="memo-empty">
@@ -785,6 +792,27 @@ function paintMemory(view) {
   </div>`;
 }
 ACTIONS.setMemoryTab = (el) => { S.ui.memoryTab = el.dataset.val || 'stars'; paintMemory($('#view')); };
+ACTIONS.confirmMemory = async (el) => {
+  try { await api('/api/v1/memories/' + encodeURIComponent(el.dataset.id) + '/confirm', { method: 'POST', body: '{}' }); S.memories = (await api('/api/v1/memories')).memories || []; paintMemory($('#view')); toast('留下了'); }
+  catch (e) { toast(e.message || '没有留下'); }
+};
+ACTIONS.editMemory = async (el) => {
+  const old = el.dataset.content || '';
+  const v = window.prompt('她记得的是这一句。哪里不对，改掉：', old);
+  if (v === null) return;
+  const content = v.trim(); if (!content || content === old) return;
+  try {
+    await api('/api/v1/memories/' + encodeURIComponent(el.dataset.id) + '/correct', { method: 'POST', body: JSON.stringify({ content, reason: '用户修改' }) });
+    S.memories = (await api('/api/v1/memories')).memories || []; paintMemory($('#view')); toast('改好了');
+  } catch (e) { toast(e.message || '没有改成'); }
+};
+ACTIONS.deleteMemory = async (el) => {
+  if (!confirm('让她忘掉这件事？之后她不会再拿这件事来提。')) return;
+  try {
+    await api('/api/v1/memories/' + encodeURIComponent(el.dataset.id), { method: 'DELETE' });
+    S.memories = (await api('/api/v1/memories')).memories || []; paintMemory($('#view')); toast('她不会再提了');
+  } catch (e) { toast(e.message || '没有删掉'); }
+};
 ACTIONS.openStar = (el) => {
   const c = (S.stars || []).find(x => x.id === el.dataset.id); if (!c) return;
   openSheet(`

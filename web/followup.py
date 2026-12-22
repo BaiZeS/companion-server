@@ -208,7 +208,12 @@ def _looks_like_answer(topic: dict, text: str, pending_question: str) -> bool:
     if tid == "focus":
         if any(k in t for k in THIRD_PARTY):
             return False
-        return any(k in t for k in FOCUS_MARKERS)
+        if any(k in t for k in FOCUS_MARKERS):
+            return True
+        # 计划/行动句不是“最想解决的事”。“我明天去投三家简历”不能写成当前核心问题。
+        soft = ("问题", "卡", "难", "不知道", "迷茫", "纠结", "焦虑", "压力",
+                "方向", "选择", "发愁", "担心", "拿不定", "最想", "该不该", "要不要")
+        return any(k in t for k in soft) and not any(k in t for k in ("明天要", "今天要", "这周要", "下周要"))
     if tid in ("offers", "exam"):
         kws = ["offer", "0", "一个", "没有", "有", "在考", "备考", "不考虑", "考公", "没考"]
         return any(k in t for k in kws)
@@ -407,6 +412,9 @@ def answer(store, conn, user_id: str, text: str) -> dict | None:
     if verdict is not None:
         is_answer, conf = verdict
         looks = is_answer if conf >= 0.6 else _looks_like_answer(topic, text, pending.get("question", ""))
+        # 模型会把“明天去投三家简历”听成对“最想解决什么”的回答；规则否决时以规则为准
+        if looks and topic["id"] == "focus" and not _looks_like_answer(topic, text, pending.get("question", "")):
+            looks = False
     else:
         looks = _looks_like_answer(topic, text, pending.get("question", ""))
     if not looks:

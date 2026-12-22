@@ -52,8 +52,27 @@ def init_db(db: Path = DEFAULT_DB) -> sqlite3.Connection:
     except sqlite3.Error:
         pass
     conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+    _ensure_memory_columns(conn)
     _ensure_indexes(conn)
     return conn
+
+
+def _ensure_memory_columns(conn: sqlite3.Connection) -> None:
+    """老库平滑升级：memory_items 新增的长记忆字段。"""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(memory_items)")}
+    for name, ddl in (
+        ("kind", "TEXT NOT NULL DEFAULT 'fact'"),
+        ("importance", "INTEGER NOT NULL DEFAULT 2"),
+        ("occurred_at", "TEXT NOT NULL DEFAULT ''"),
+        ("subject_key", "TEXT NOT NULL DEFAULT ''"),
+        ("evidence_quote", "TEXT NOT NULL DEFAULT ''"),
+        ("source_turn_id", "INTEGER"),
+        ("last_used_at", "TEXT NOT NULL DEFAULT ''"),
+        ("use_count", "INTEGER NOT NULL DEFAULT 0"),
+    ):
+        if name not in cols:
+            conn.execute(f"ALTER TABLE memory_items ADD COLUMN {name} {ddl}")
+    conn.commit()
 
 
 def create_user(conn: sqlite3.Connection, user_id: str) -> str:
@@ -75,7 +94,9 @@ def add_event(conn, user_id: str, kind: str, content: str, *, occurred_at: str |
 
 def propose_memory(conn, user_id: str, layer: str, topic: str, content: str,
                    event_ids: list[str], *, sensitivity: str = "low",
-                   confidence: str = "medium") -> str:
+                   confidence: str = "medium", kind: str = "fact",
+                   importance: int = 2, occurred_at: str = "", subject_key: str = "",
+                   source_turn_id: int | None = None, evidence_quote: str = "") -> str:
     if not event_ids:
         raise ValueError("证据绑定：至少一条原始事件")
     placeholders = ",".join("?" for _ in event_ids)
@@ -89,9 +110,11 @@ def propose_memory(conn, user_id: str, layer: str, topic: str, content: str,
     status = "active" if sensitivity == "low" else "proposed"
     ts = now()
     conn.execute(
-        """INSERT INTO memory_items(id,user_id,layer,topic,content,confidence,status,sensitivity,created_at,updated_at)
-           VALUES(?,?,?,?,?,?,?,?,?,?)""",
-        (mid, user_id, layer, topic, content, confidence, status, sensitivity, ts, ts),
+        """INSERT INTO memory_items(id,user_id,layer,topic,content,confidence,status,sensitivity,
+                                     kind,importance,occurred_at,subject_key,source_turn_id,evidence_quote,created_at,updated_at)
+           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (mid, user_id, layer, topic, content, confidence, status, sensitivity,
+         kind, importance, occurred_at, subject_key, source_turn_id, evidence_quote[:200], ts, ts),
     )
     for eid in set(event_ids):
         conn.execute("INSERT INTO memory_evidence(memory_id,event_id) VALUES(?,?)", (mid, eid))
@@ -101,6 +124,22 @@ def propose_memory(conn, user_id: str, layer: str, topic: str, content: str,
     )
     conn.commit()
     return mid
+
+
+def set_memory_meta(conn, user_id: str, memory_id: str, **fields) -> None:
+    """更新记忆的结构化元数据（不改 content，不改版本）。"""
+    allowed = {"kind", "importance", "occurred_at", "subject_key", "topic", "confidence", "sensitivity", "evidence_quote"}
+    sets, vals = [], []
+    for k, v in fields.items():
+        if k in allowed and v is not None:
+            sets.append(f"{k}=?")
+            vals.append(v)
+    if not sets:
+        return
+    vals.extend([now(), memory_id, user_id])
+    conn.execute(
+        f"UPDATE memory_items SET {', '.join(sets)}, updated_at=? WHERE id=? AND user_id=?", vals)
+    conn.commit()
 
 
 def confirm_memory(conn, user_id: str, memory_id: str) -> None:
@@ -164,12 +203,18 @@ def set_dimension(conn, user_id: str, dimension: str, low: float, high: float,
 
 
 def set_constraint(conn, user_id: str, key: str, value: str, evidence_event_id: str | None = None) -> None:
+    old = conn.execute("SELECT value FROM constraints WHERE user_id=? AND key=?", (user_id, key)).fetchone()
+    old_val = old["value"] if old else ""
     conn.execute(
         """INSERT INTO constraints(user_id,key,value,evidence_event_id,updated_at) VALUES(?,?,?,?,?)
            ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value,
            evidence_event_id=excluded.evidence_event_id,updated_at=excluded.updated_at""",
         (user_id, key, value, evidence_event_id, now()),
     )
+    if old_val and str(old_val) != str(value):
+        conn.execute(
+            "INSERT INTO constraint_revisions(user_id,key,old_value,new_value,changed_at) VALUES(?,?,?,?,?)",
+            (user_id, key, str(old_val), str(value), now()))
     conn.commit()
 
 
@@ -186,12 +231,28 @@ def export_user(conn, user_id: str) -> dict:
             (m["id"],),
         )]
         memories.append(m)
-    return {
+    out = {
         "user_id": user_id,
         "profile": [dict(r) for r in conn.execute("SELECT * FROM profile_dims WHERE user_id=?", (user_id,))],
         "constraints": [dict(r) for r in conn.execute("SELECT * FROM constraints WHERE user_id=?", (user_id,))],
         "memories": memories,
     }
+    try:
+        row = conn.execute("SELECT * FROM conversation_summaries WHERE user_id=?", (user_id,)).fetchone()
+        out["conversation_summary"] = dict(row) if row else None
+    except Exception:
+        out["conversation_summary"] = None
+    try:
+        out["commitments"] = [dict(r) for r in conn.execute(
+            "SELECT * FROM p_commitments WHERE user_id=? ORDER BY id", (user_id,))]
+    except Exception:
+        out["commitments"] = []
+    try:
+        row = conn.execute("SELECT value FROM settings WHERE user_id=? AND key='forgotten_v1'", (user_id,)).fetchone()
+        out["forgotten"] = json.loads(row["value"]) if row else []
+    except Exception:
+        out["forgotten"] = []
+    return out
 
 
 def main() -> None:
@@ -457,7 +518,9 @@ def update_week_item(conn, user_id: str, item_id: str, fields: dict) -> None:
 
 USER_TABLES = (
     "behavior_events", "chat_turns", "daily_tasks", "week_items", "followups",
+    "memory_uses", "conversation_summaries", "p_events", "p_commitments", "p_outbox",
     "reviews", "directions", "actions", "plans", "profile_dims", "constraints",
+    "constraint_revisions",
     "memory_evidence", "memory_revisions", "memory_items", "events", "settings",
 )
 

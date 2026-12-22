@@ -327,10 +327,21 @@ async function sendChat(text) {
     if ((meta.applied_updates && meta.applied_updates.length) || (meta.updates && meta.updates.length)) {
       toast('她记下了你的新情况，档案跟着改了');
     }
+    if (meta.preferences_updated) {
+      api('/api/v1/preferences').then(p => { S.prefs = p; applyPrefs(); }).catch(() => {});
+      toast('称呼记下了');
+    }
     const mid = meta.turn_id ? String(meta.turn_id) : 'local-m-' + Date.now();
     el.dataset.id = mid;
     S.history.push({ id: 'local-u-' + Date.now(), role: 'user', content: text, created_at: new Date().toISOString(), meta: {} });
     S.history.push({ id: mid, role: 'mentor', content: reply, created_at: new Date().toISOString(), meta });
+    if (meta.followup && meta.followup.question) {
+      const fq = meta.followup;
+      const fqEl = appendMsgEl('mentor', fq.question);
+      const fqId = meta.followup_turn_id ? String(meta.followup_turn_id) : 'local-fq-' + Date.now();
+      if (fqEl) { fqEl.dataset.id = fqId; fqEl.dataset.text = fq.question; fqEl.dataset.topic = fq.topic || ''; }
+      S.history.push({ id: fqId, role: 'mentor', content: fq.question, created_at: new Date().toISOString(), meta: { followup: true } });
+    }
     setSuggestions(replySuggestions(reply));
     scrollChat(true);
     if (meta.notice) toast(meta.notice);

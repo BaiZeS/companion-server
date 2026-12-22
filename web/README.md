@@ -8,6 +8,7 @@
 - `app.py` — stdlib HTTP 服务 + SQLite；应用 token 可写，Skill token 只读。
 - `intake.py` — 15 题定义、评分映射、方向假设（按约束检索知识库）、动作卡生成。
 - `chat.py` — 对话跟进：有模型走模型，没模型走确定性追问；都能写回记忆。
+- `memory_agent.py` — 对话里的长期记忆：抽取（带原文校验/PII 过滤/高敏待确认）、检索、滚动摘要、忘掉与提醒；见下节。
 - `voice.py` — 知夏的说话方式：系统提示、内部词清洗、无模型兜底。
 - `files.py` — 个人文件留存：按用户隔离、内容去重、真删、配额。
 - `parse.py` — 文件解析：PDF/DOCX/图片 → 带页码的文本块，扫描件自动转 OCR。
@@ -35,6 +36,54 @@
 - **星念**：从对话/建档/许愿收下的记忆卡，存 settings（`stars_v1`），可删除，不做抽卡与交易。
 - **视觉**：深色星空 + 暖金、衬线标题（子集字体 `fonts/zhixia-serif.woff`）、3:4 卡片、底部抽屉、全屏通话；全部资源本地化，CSP 无需放开外部域。
 - **角色素材**：`assets/zhixia-*.jpg` 为内测期 AI 生成的示意形象；上线前替换为有授权的正式角色图。
+
+## 对话上下文与长期记忆（2026-12）
+
+> 回答「为什么她像个记得你的人，而不只是一个前端」：表达层之外，对话现在有一层可抽取、可检索、可修订、可删除的长期记忆与上下文管理。模块在 `web/memory_agent.py`。
+
+### 分层
+
+| 层 | 内容 | 位置 |
+| --- | --- | --- |
+| 工作记忆 | 最近 14 条对话（条数 + 9000 字预算，单条最多 1200 字）、正在聊的话题 | `chat_turns` → `chat.build_messages` |
+| 滚动摘要 | 超出最近窗口的旧对话压成 120–260 字，保留事实/变化/约定/未了事/开放问题 | `conversation_summaries` |
+| 长期记忆 | 事实/偏好/事件/目标/心事/关系/边界/模式/小事；带 kind、importance、occurred_at、evidence_quote、来源 event/turn | `memory_items`（新增列） |
+| 关系与时间 | 认识第几天、上次聊天隔了多久、今天的一件事、本周三件事、还没放下的方向 | 每轮动态拼进 prompt |
+| 程序性 | 称呼、声音、聊天背景、她叫你的名字 | `settings.preferences_v1` |
+| 证据/版本 | 每条记忆绑定当轮用户消息 event；修订写 memory_revisions；结构化条件变更写 constraint_revisions | `memory_evidence` / `memory_revisions` / `constraint_revisions` |
+
+### 一轮对话怎么走
+
+1. 用户消息落 event + turn，先挂起「旧事检索 + 抽取线程」（和主回复并行，不拖首字）。
+2. `chat_context()` 拼上下文：现实条件、知识卡（带来源/日期）、按当前消息检索的记忆（最多 8 条：相关的旧事 + 偏好/边界/高重要度 + 最近事）、滚动摘要、关系时间、今天/本周计划、称呼、最近 14 条历史。
+3. 主回复照旧由 `chat.py` + `voice.py` 生成；`【怎么用这些旧事】` 规则要求：接得上才提、一次最多一件、不编细节、对不上先指出、不每轮都提、忘掉就别再提。
+4. 抽取线程从**用户这轮原话**提取：记忆（add/update/forget）、用户的承诺、称呼偏好、结构化条件。每条必须带原文 quote，服务端校验 quote 必须出现在原话；PII 直接丢弃；健康/心理/家庭冲突等高敏进入「待确认」，不注入上下文。
+5. 去重/更新：相同内容或同 topic 高相似不新增；更正用 update 改原条并留修订；改变主意（不考公、换方向）要求 update/forget 旧条，不能只新增。
+6. 存储：新记忆绑定事件 event_id；未来 1–14 天的重要事件自动进 `p_outbox`，前一天早上由 `proactive.tick` 主动问一句；用户承诺进 `p_commitments` 到期追问。
+7. 后台滚动摘要：最近窗口之外的旧 turn 压成摘要；摘要生成前会过滤「已忘掉」的相关句，避免旧事从摘要回来。
+8. 每轮记录 `memory_uses`（用了哪些记忆），chat meta 带 `memory_used` / `memory_added` / `memory_updated` / `memory_forgotten` 等，便于调试与评测。
+
+### 忘掉与记忆簿
+
+- 聊天里说「忘掉/别记/删掉」且原话支持时，抽取器会删对应记忆；`forget_memory` 同步做四件事：删 `memory_items`（证据/修订级联）、写不可反查的 token 哈希标记（`forgotten_v1`，不存原文）、清洗已有摘要、取消该记忆的待发提醒。
+- 网页「记忆簿 → 记忆」的「忘掉」走同一个 `forget_memory`；「改一改」走修订并写 revision；「待你确认」的敏感记忆可确认或删。卡片显示「你当时说：『原话片段』」与日期/类型。
+- 「删除我的全部数据」会清空：memory_items/evidence/revisions、conversation_summaries、memory_uses、constraint_revisions、p_events/p_commitments/p_outbox、settings、chat_turns、events 等（`store.wipe_user`）。
+- 注意边界：忘掉/删除记忆 ≠ 删除原始聊天记录（聊天记录在「删除我的全部数据」或导出里处理）；「不再主动提」由摘要清洗和 prompt 约束保证。
+
+### 需要配的环境变量（都有默认值）
+
+```bash
+CHAT_HISTORY_TURNS=14
+CHAT_HISTORY_CHAR_BUDGET=9000
+CHAT_HISTORY_ITEM_CHARS=1200
+CHAT_SUMMARY_KEEP_RECENT=12
+MEMORY_AGENT=on                      # off 时退回最近对话 + 档案 + 记忆簿（不抽取/不总结）
+MEMORY_AGENT_TIMEOUT_SECONDS=18
+INDUSTRY_PUSH_ENABLED=on             # 行业推送：启动延迟 + 只给聊过的人 + 8–22 点
+INDUSTRY_PUSH_STARTUP_DELAY_SECONDS=600
+```
+
+记忆抽取与滚动摘要是额外的模型调用（每轮约 1 次抽取；每 3 轮左右 1 次摘要），与主回复并行或后台执行；模型不可用时自动跳过，不影响聊天本身。`web/tests/test_memory_agent.py` 覆盖抽取校验、去重/更新/遗忘、检索、摘要、忘掉清洗、提醒、称呼修改、迁移与删除级联。
 
 ## 记忆 wiki
 

@@ -42,6 +42,7 @@ import style as style_mod  # noqa: E402
 import research as research_mod  # noqa: E402
 import proactive  # noqa: E402
 import prefs as prefs_mod  # noqa: E402
+import memory_agent  # noqa: E402
 from kb import daily as daily_mod  # noqa: E402
 import threading
 import time  # noqa: E402
@@ -737,18 +738,25 @@ class Handler(BaseHTTPRequestHandler):
         """
         conn = kb_conn()
         try:
-            # 任务挂依据时传的是人工挑过的关键词，允许 2 字词
-            rows = retrieval.search_cards_scored(conn, keyword, limit, allow_short=True)
+            # 对话里只用“够长或够专”的词命中；不再允许任意 2 字词，减少噪声卡
+            rows = retrieval.search_cards_scored(conn, keyword, limit, allow_short=False)
             if not rows:
                 rows = kb_query.search(conn, keyword=keyword, limit=limit)
+            out = []
+            for r in rows:
+                srcs = r.get("sources") or []
+                if not srcs and r.get("id"):
+                    # retrieval.search_cards_scored 不带 card_sources；在同一个连接里补上
+                    srcs = [dict(x) for x in conn.execute(
+                        "SELECT cs.source_id,cs.quote,cs.url,cs.tier,s.name AS source_name "
+                        "FROM card_sources cs LEFT JOIN sources s ON s.id=cs.source_id "
+                        "WHERE cs.card_id=?", (r.get("id"),))]
+                out.append({"id": r.get("id"), "claim": r.get("claim"),
+                            "card_type": r.get("card_type"), "evidence_level": r.get("evidence_level"),
+                            "valid_from": r.get("valid_from"), "sources": srcs[:2]})
+            return out
         finally:
             conn.close()
-        out = []
-        for r in rows:
-            out.append({"id": r.get("id"), "claim": r.get("claim"),
-                        "card_type": r.get("card_type"), "evidence_level": r.get("evidence_level"),
-                        "valid_from": r.get("valid_from"), "sources": (r.get("sources") or [])[:2]})
-        return out
 
     def knowledge(self, keyword: str | None, card_type: str | None = None, granularity: str | None = None) -> list[dict]:
         conn = kb_conn()
@@ -816,7 +824,9 @@ class Handler(BaseHTTPRequestHandler):
     def memory_list(self, keyword: str | None = None) -> list[dict]:
         conn = app_conn()
         rows = [dict(r) for r in conn.execute(
-            "SELECT id,layer,topic,content,confidence,status,sensitivity,created_at,updated_at FROM memory_items WHERE user_id=? ORDER BY updated_at DESC",
+            "SELECT id,layer,kind,topic,content,confidence,status,sensitivity,importance,"
+            "occurred_at,subject_key,evidence_quote,source_turn_id,created_at,updated_at,last_used_at,use_count "
+            "FROM memory_items WHERE user_id=? AND status IN ('active','proposed') ORDER BY updated_at DESC",
             (current_user(),))]
         conn.close()
         if keyword:
@@ -1265,15 +1275,58 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------- POST/PUT/DELETE ----------
 
+    def chat_context(self, conn, message: str, *, before_turn_id: int | None = None,
+                     refresh_style: bool = True) -> dict:
+        """一次聊天需要的全部上下文：约束、知识卡、检索到的旧事、最近对话、摘要与关系状态。
+
+        before_turn_id 用于「重说」：只取那条用户消息之前的历史，不把要重说的旧回复再喂回去。
+        """
+        uid = current_user()
+        cons = [dict(r) for r in conn.execute(
+            "SELECT key,value FROM constraints WHERE user_id=?", (uid,))]
+        cards = []
+        for kw in chat_mod.kb_keywords(message):
+            for c in self.kb_lookup(kw, 2):
+                if all(c.get("id") != x.get("id") for x in cards):
+                    cards.append(c)
+            if len(cards) >= 3:
+                break
+        if before_turn_id is not None:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT id,role,content,meta_json,created_at FROM chat_turns "
+                "WHERE user_id=? AND id<? ORDER BY id DESC LIMIT ?",
+                (uid, int(before_turn_id), chat_mod.HISTORY_TURNS))]
+            rows.reverse()
+            for r in rows:
+                try:
+                    r["meta"] = json.loads(r.pop("meta_json") or "{}")
+                except Exception:
+                    r["meta"] = {}
+            history = rows
+        else:
+            history = store.list_turns(conn, uid, chat_mod.HISTORY_TURNS)
+        summary = memory_agent.get_summary(conn, uid)
+        if summary and before_turn_id is not None and int(summary.get("up_to_turn_id") or 0) >= int(before_turn_id):
+            summary = None
+        all_mems = memory_agent.all_memories(conn, uid)
+        used, used_ids = memory_agent.retrieve(conn, uid, message, history)
+        profile = style_mod.refresh(conn, uid) if refresh_style else style_mod.load(conn, uid)
+        style_hint = style_mod.hint(profile)
+        pref_note = prefs_mod.prompt_note(conn, uid)
+        context_note = "\n\n".join(x for x in (
+            proactive.memory_block(conn, uid),
+            pref_note,
+            memory_agent.context_note(conn, uid, message=message, summary=summary,
+                                      history=history, used_memories=used),
+        ) if x)
+        return {"cons": cons, "cards": cards, "memories": used, "used_ids": used_ids,
+                "history": history, "summary": summary, "style_hint": style_hint,
+                "context_note": context_note, "all_memories": all_mems,
+                "open_commitments": memory_agent.open_commitments(conn, uid)}
+
     def handle_chat(self, message: str, stream: bool = False):
         conn = app_conn()
         try:
-            cons = [dict(r) for r in conn.execute(
-                "SELECT key,value FROM constraints WHERE user_id=?", (current_user(),))]
-            mems = [dict(r) for r in conn.execute(
-                "SELECT topic,content FROM memory_items WHERE user_id=? AND status='active' ORDER BY updated_at DESC LIMIT 10",
-                (current_user(),))]
-            history = store.list_turns(conn, current_user(), 10)
             proactive.log_event(conn, current_user(), "say", message)
 
             # 危机信号优先：直接给资源，不分析、不追问、不写更新
@@ -1298,23 +1351,24 @@ class Handler(BaseHTTPRequestHandler):
 
             # 上一轮追问如果还悬着，这一句就当回答，先落库
             answered = followup_mod.answer(store, conn, current_user(), message)
-            cards = []
-            for kw in chat_mod.kb_keywords(message):
-                for c in self.kb_lookup(kw, 2):
-                    if all(c.get("id") != x.get("id") for x in cards):
-                        cards.append(c)
-                if len(cards) >= 3:
-                    break
             eid = store.add_event(conn, current_user(), "chat_user", message, source="对话")
-            store.add_turn(conn, current_user(), "user", message,
-                           {"intent": chat_mod.classify(message)})
+            user_turn_id = store.add_turn(conn, current_user(), "user", message,
+                                          {"intent": chat_mod.classify(message)})
             use_model = quota_mod.allowed(conn, current_user(), "llm")
             # 先记下这句，再算风格，这样本轮就能贴合
-            profile = style_mod.refresh(conn, current_user())
-            style_hint = style_mod.hint(profile)
+            # 历史只取这条消息之前的内容：这条用户消息会在 build_messages 末尾单独追加，
+            # 否则模型会看到“同一句用户消息出现两次”，以为他在重复。
+            ctx = self.chat_context(conn, message, before_turn_id=user_turn_id)
+            cons, cards, mems = ctx["cons"], ctx["cards"], ctx["memories"]
+            history, style_hint = ctx["history"], ctx["style_hint"]
             stream_ok = stream and use_model and chat_mod.model_configured()
-            pref_note = prefs_mod.prompt_note(conn, current_user())
-            context_note = "\n\n".join(x for x in (proactive.memory_block(conn, current_user()), pref_note) if x)
+            context_note = ctx["context_note"]
+            # 记忆抽取与主回复并行：回复仍先流给用户，抽取结果稍后落库
+            extract_job = None
+            if use_model and memory_agent.enabled():
+                extract_job = memory_agent.start_extraction(
+                    message, existing_memories=ctx["all_memories"],
+                    open_commitments=ctx["open_commitments"])
             if stream_ok:
                 out = self.stream_reply(conn, message, cons, cards, mems, history, style_hint, eid,
                                         context_note=context_note)
@@ -1332,15 +1386,63 @@ class Handler(BaseHTTPRequestHandler):
             changes = chat_mod.apply_updates(store, conn, current_user(), out.get("updates") or [], eid)
             out["applied_updates"] = changes["applied"]
             out["pending_updates"] = changes["pending"]
+            mem_change = {}
+            if extract_job is not None:
+                extraction = extract_job.get(timeout=memory_agent.LLM_TIMEOUT + 2)
+                if extraction and not extraction.get("error"):
+                    try:
+                        mem_change = memory_agent.apply_extraction(
+                            conn, current_user(), eid, extraction, message=message,
+                            source_turn_id=user_turn_id)
+                    except Exception as exc:
+                        sys.stderr.write(f"[memory] apply failed user={current_user()}: {exc}\n")
             if answered:
                 out["answered_followup"] = answered
-            elif not followup_mod.has_pending(conn, current_user()):
+            elif out.get("mode") == "llm" and not followup_mod.has_pending(conn, current_user()):
                 # 回复完再判断要不要追问一句；刚答完一个就不再叠
                 out["followup"] = followup_mod.ask(conn, current_user(), message)
-            mentor_turn_id = store.add_turn(conn, current_user(), "mentor", out["reply"],
-                                            {"mode": out["mode"], "updates": changes["applied"],
-                                             "pending_updates": changes["pending"]})
+            meta = {"mode": out["mode"], "updates": changes["applied"],
+                    "pending_updates": changes["pending"],
+                    "memory_used": ctx["used_ids"],
+                    "memory": {k: v for k, v in mem_change.items() if k not in ("added", "updated", "forgotten")}}
+            mentor_turn_id = store.add_turn(conn, current_user(), "mentor", out["reply"], meta)
             out["turn_id"] = mentor_turn_id
+            # 追问必须作为一条她发出的消息落成 turn，用户才看得到、下一句才算“回答”；
+            # 否则后端记了 pending，前端没显示，下一句普通发言会被误当成答案写进记忆。
+            followup_turn_id = None
+            if out.get("followup"):
+                fq = out["followup"]
+                followup_turn_id = store.add_turn(
+                    conn, current_user(), "mentor", str(fq.get("question") or ""),
+                    {"followup": True, "topic": fq.get("topic"), "followup_id": fq.get("id")})
+                out["followup_turn_id"] = followup_turn_id
+            out["memory_used"] = ctx["used_ids"]
+            out["memory_added"] = len(mem_change.get("added") or [])
+            out["memory_updated"] = len(mem_change.get("updated") or [])
+            out["memory_forgotten"] = len(mem_change.get("forgotten") or [])
+            out["commitments_added"] = len(mem_change.get("commitments_added") or [])
+            out["preferences_updated"] = len(mem_change.get("preferences") or [])
+            try:
+                memory_agent.record_use(conn, current_user(), mentor_turn_id, ctx["used_ids"])
+            except Exception as exc:
+                sys.stderr.write(f"[memory] record use failed: {exc}\n")
+            # 滚动摘要：后台更新，不拖慢这一轮回复
+            if memory_agent.enabled():
+                uid_bg, turn_bg = current_user(), (followup_turn_id or mentor_turn_id)
+
+                def _summary_bg(uid=uid_bg, tid=turn_bg):
+                    c2 = app_conn()
+                    try:
+                        memory_agent.maybe_summarize(c2, uid, tid)
+                    except Exception as exc:  # 摘要失败不打断对话
+                        sys.stderr.write(f"[memory] summary failed user={uid}: {exc}\n")
+                    finally:
+                        c2.close()
+
+                try:
+                    threading.Thread(target=_summary_bg, daemon=True, name="memory-summary").start()
+                except Exception:
+                    pass
             try:
                 proactive.capture(conn, current_user(), out["reply"])
             except Exception as exc:
@@ -1906,31 +2008,16 @@ class Handler(BaseHTTPRequestHandler):
                     if not urow:
                         conn.close()
                         return self.fail(400, "这句前面没有你的话，没法重说")
-                    history = [dict(r) for r in conn.execute(
-                        "SELECT role,content FROM chat_turns WHERE user_id=? AND id<? ORDER BY id DESC LIMIT 10",
-                        (current_user(), urow["id"]))]
-                    history.reverse()
-                    cons = [dict(r) for r in conn.execute(
-                        "SELECT key,value FROM constraints WHERE user_id=?", (current_user(),))]
-                    mems = [dict(r) for r in conn.execute(
-                        "SELECT topic,content FROM memory_items WHERE user_id=? AND status='active' "
-                        "ORDER BY updated_at DESC LIMIT 10", (current_user(),))]
-                    cards = []
-                    for kw in chat_mod.kb_keywords(urow["content"]):
-                        for c in self.kb_lookup(kw, 2):
-                            if all(c.get("id") != x.get("id") for x in cards):
-                                cards.append(c)
-                        if len(cards) >= 3:
-                            break
+                    ctx = self.chat_context(conn, urow["content"], before_turn_id=urow["id"],
+                                            refresh_style=False)
                     use_model = quota_mod.allowed(conn, current_user(), "llm")
-                    style = style_mod.refresh(conn, current_user())
                     note = "\n\n".join(x for x in (
-                        proactive.memory_block(conn, current_user()),
-                        prefs_mod.prompt_note(conn, current_user()),
+                        ctx["context_note"],
                         "这次换一种说法重说，别重复刚才的措辞。意思可以保持，但不要编新事实。") if x)
-                    out = chat_mod.respond(urow["content"], constraints=cons, cards=cards,
-                                           memories=mems, history=history, allow_model=use_model,
-                                           style_hint=style_mod.hint(style), context_note=note)
+                    out = chat_mod.respond(urow["content"], constraints=ctx["cons"], cards=ctx["cards"],
+                                           memories=ctx["memories"], history=ctx["history"],
+                                           allow_model=use_model, style_hint=ctx["style_hint"],
+                                           context_note=note)
                     if out.get("mode") == "llm":
                         quota_mod.consume(conn, current_user(), "llm")
                     else:
@@ -1938,10 +2025,15 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send_json(200, {"ok": False, "reply": out.get("reply"),
                                                     "meta": {"mode": out.get("mode")},
                                                     "error": "她这会儿换不了说法，过几分钟再试"})
-                    meta = {"mode": out.get("mode"), "updates": [], "pending_updates": [], "retry": True}
+                    meta = {"mode": out.get("mode"), "updates": [], "pending_updates": [], "retry": True,
+                            "memory_used": ctx["used_ids"]}
                     conn.execute("UPDATE chat_turns SET content=?, meta_json=? WHERE id=? AND user_id=?",
                                  (out["reply"], json.dumps(meta, ensure_ascii=False), tid, current_user()))
                     conn.commit()
+                    try:
+                        memory_agent.record_use(conn, current_user(), tid, ctx["used_ids"])
+                    except Exception:
+                        pass
                     try:
                         wiki_mod.sync_user(conn, current_user())
                     except Exception:
@@ -2128,7 +2220,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             mid = path.split("/")[4]
             conn = app_conn()
-            store.delete_memory(conn, mid, current_user(), "Web 删除")
+            memory_agent.forget_memory(conn, current_user(), mid, "Web 删除")
+            try:
+                wiki_mod.sync_user(conn, current_user())
+            except Exception:
+                pass
             conn.close()
             return self.send_json(200, {"memory_id": mid, "status": "deleted"})
         except Exception as exc:
@@ -2147,6 +2243,12 @@ def all_user_ids() -> list[str]:
 
 def industry_push(conn, user_id: str) -> list[str]:
     """每天最多一条：知识库里看得到跟你对得上的新东西，她主动说一句。"""
+    if os.getenv("INDUSTRY_PUSH_ENABLED", "on").strip().lower() in ("0", "off", "false", "no"):
+        return []
+    # 只给真正聊过的人推；没说过话的新账号不该一启动就收到“跟你对得上”的消息
+    if not conn.execute("SELECT 1 FROM chat_turns WHERE user_id=? AND role='user' LIMIT 1",
+                        (user_id,)).fetchone():
+        return []
     today = datetime.now().date().isoformat()
     if conn.execute(
             "SELECT 1 FROM p_events WHERE user_id=? AND kind='industry_push' "
@@ -2162,7 +2264,8 @@ def industry_push(conn, user_id: str) -> list[str]:
             keywords.extend(chat_mod.kb_keywords(str(r[0])))
         except Exception:
             pass
-    keywords.extend(["面试", "简历", "考公", "就业"])
+    if not keywords:
+        return []
     seen_kw: set[str] = set()
     rows: list[dict] = []
     kconn = kb_conn()
@@ -2209,14 +2312,19 @@ def main() -> None:
     proactive.start(app_conn, all_user_ids, store)
 
     def industry_loop():
+        try:
+            time.sleep(int(os.getenv("INDUSTRY_PUSH_STARTUP_DELAY_SECONDS", "600")))
+        except Exception:
+            time.sleep(600)
         while True:
             try:
-                c = app_conn()
-                try:
-                    for uid in all_user_ids():
-                        industry_push(c, uid)
-                finally:
-                    c.close()
+                if 8 <= datetime.now().hour < 22:
+                    c = app_conn()
+                    try:
+                        for uid in all_user_ids():
+                            industry_push(c, uid)
+                    finally:
+                        c.close()
             except Exception as exc:
                 print(f"[industry] {exc}", flush=True)
             time.sleep(3600)

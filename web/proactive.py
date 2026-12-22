@@ -64,9 +64,14 @@ def enqueue(conn, user_id: str, text: str, reason: str = "", due_at: str | None 
 
 
 def memory_block(conn, user_id: str, limit: int = 4) -> str:
-    """给模型的记忆块：最近发生的事 + 还挂着的承诺。"""
+    """给模型的记忆块：最近发生的事 + 还挂着的承诺。
+
+    用户刚说的话已经在最近对话里了，这里不再重复塞 'say'；
+    否则她容易把原话当作“旧事”反复引用。
+    """
     evs = [r[0] for r in conn.execute(
-        "SELECT text FROM p_events WHERE user_id=? ORDER BY id DESC LIMIT ?", (user_id, limit))]
+        "SELECT text FROM p_events WHERE user_id=? AND kind NOT IN ('say','industry_push') "
+        "ORDER BY id DESC LIMIT ?", (user_id, limit))]
     cms = [(r[0], r[1]) for r in conn.execute(
         "SELECT text,due_date FROM p_commitments WHERE user_id=? AND status='open' "
         "ORDER BY due_date LIMIT 3", (user_id,))]
@@ -152,8 +157,12 @@ def _resolve_date(token: str, today: date) -> str | None:
     return None
 
 
-def extract_commitments(text: str, today: date | None = None) -> list[tuple[str, str]]:
-    """从一句话里抽出"什么时候要做什么"。只认同时出现时间和承诺动作的句子。"""
+def extract_commitments(text: str, today: date | None = None, *, fuzzy: bool = True) -> list[tuple[str, str]]:
+    """从一句话里抽出"什么时候要做什么"。只认同时出现时间和承诺动作的句子。
+
+    fuzzy=False 时只认明确时间（明天/周五/下月 3 号），用于导师回复：
+    “回头再想”“晚点说”这类顺口话不能变成明天要追问的承诺。
+    """
     today = today or date.today()
     out: list[tuple[str, str]] = []
     for sentence in _re.split(r"[。！？!?\n]", text or ""):
@@ -162,13 +171,13 @@ def extract_commitments(text: str, today: date | None = None) -> list[tuple[str,
             continue
         t = _TIME_RE.search(sentence)
         p = _PROMISE_RE.search(sentence)
-        fuzzy = next(((w, d) for w, d in _FUZZY if w in sentence), None)
-        if not p and not fuzzy:
+        fuzzy_hit = next(((w, d) for w, d in _FUZZY if w in sentence), None) if fuzzy else None
+        if not p and not fuzzy_hit:
             continue
         if t:
             due = _resolve_date(t.group(1), today)
-        elif fuzzy:
-            due = (today + timedelta(days=fuzzy[1])).isoformat()
+        elif fuzzy_hit:
+            due = (today + timedelta(days=fuzzy_hit[1])).isoformat()
         else:
             due = None
         if not due:
@@ -203,7 +212,7 @@ def _topic(action: str) -> str:
 def capture(conn, user_id: str, text: str) -> list[str]:
     """把承诺落表；同文本三天内不重复记。"""
     saved: list[str] = []
-    for action, due in extract_commitments(text):
+    for action, due in extract_commitments(text, fuzzy=False):
         action = _topic(_MODAL_RE.sub("", action).strip("，,、 "))
         exists = conn.execute(
             "SELECT 1 FROM p_commitments WHERE user_id=? AND text=? AND due_date=? AND status='open'",

@@ -918,3 +918,11 @@ h1, h2, h3, h4 { font-weight: 600; }
 .score-chips { display: flex; gap: 6px; margin: 2px 0 4px; }
 .score-chips button { flex: 1; padding: 7px 8px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, 0.035); font-size: 10px; color: var(--sub); text-align: center; }
 
+
+/* 记忆簿：单条记忆的确认/修改/忘掉 */
+.memo-acts { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+.memo-act { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255,255,255,.03); color: var(--sub); font-size: 11px; }
+.memo-act.on { border-color: rgba(231,201,139,.55); color: var(--gold); background: rgba(231,201,139,.08); }
+.memo-act.danger { color: #d8a29a; margin-left: auto; }
+
+.memo-quote { display: block; margin-top: 7px; color: var(--muted); font-size: 11px; line-height: 1.6; }

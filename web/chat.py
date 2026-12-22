@@ -31,6 +31,9 @@ LLM_BASE_URL = os.getenv("LLM_BASE_URL", "").rstrip("/")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "")
 LLM_TIMEOUT = int(os.getenv("LLM_TIMEOUT_SECONDS", "45"))
+HISTORY_TURNS = int(os.getenv("CHAT_HISTORY_TURNS", "14"))
+HISTORY_CHAR_BUDGET = int(os.getenv("CHAT_HISTORY_CHAR_BUDGET", "9000"))
+HISTORY_ITEM_CHARS = int(os.getenv("CHAT_HISTORY_ITEM_CHARS", "1200"))
 
 INTENTS = [
     ("decision", ["要不要", "该不该", "选哪个", "先接", "还是", "纠结", "犹豫"]),
@@ -59,6 +62,8 @@ KB_HINTS = [
     (["简历", "投递", "投简历", "投了", "没人回", "没有回", "石沉大海"], ["简历", "第一份工作"]),
     (["考公", "公务员", "编制", "国考", "省考"], ["国考", "应届"]),
     (["试用期", "转正", "实习"], ["试用期", "离职"]),
+    (["辞退", "开除", "解雇", "赔偿", "补偿", "劳动合同", "社保", "公积金", "加班", "年假"],
+     ["辞退", "劳动合同", "社保", "加班"]),
     (["竞业", "跳槽", "离职", "辞职"], ["竞业限制", "离职"]),
     (["工资", "薪资", "起薪", "涨薪"], ["工资", "起薪"]),
     (["晋升", "升职", "平台期"], ["晋升", "平台期"]),
@@ -74,7 +79,10 @@ def kb_keywords(message: str) -> list[str]:
         if any(t in text for t in trig):
             out.extend(kws)
     if not out:
-        out = [text[:8]] if text.strip() else []
+        # 没命中映射时交给语料锚定检索；kb_lookup 已关闭任意 2 字词匹配，
+        # 所以泛泛的短句（“我今天那件事是什么”）不会再把无关卡召进来。
+        # 少于 4 个字的碎片没有检索价值，直接空。
+        out = [text.strip()[:24]] if len(text.strip()) >= 4 else []
     seen, uniq = set(), []
     for k in out:
         if k and k not in seen:
@@ -104,9 +112,12 @@ def _call_llm(messages: list[dict]) -> str:
 
 
 def _context_block(constraints: list[dict], cards: list[dict], memories: list[dict]) -> str:
-    lines = ["【用户约束】"]
+    import memory_agent as memory_mod
+
+    lines = ["【用户现实条件】"]
     for c in constraints[:10]:
-        lines.append(f"- {c.get('key')}: {c.get('value')}")
+        label = memory_mod.CONSTRAINT_LABEL.get(c.get("key"), c.get("key"))
+        lines.append(f"- {label}：{c.get('value')}")
     lines.append("")
     lines.append("【知识卡】")
     if cards:
@@ -120,9 +131,17 @@ def _context_block(constraints: list[dict], cards: list[dict], memories: list[di
     else:
         lines.append("- 没有匹配的知识卡。不知道就说不知道，别编，也别说“证据不足”")
     lines.append("")
-    lines.append("【已知记忆】")
-    for m in memories[:6]:
-        lines.append(f"- {m.get('topic')}: {m.get('content')}")
+    lines.append("【你记得的旧事（只在接得上时自然提，不要逐条念）】")
+    if memories:
+        for m in memories[:8]:
+            when = str(m.get("occurred_at") or "")[:10]
+            kind = memory_mod.KIND_LABEL.get(m.get("kind") or "fact", "记忆")
+            meta = " · ".join(x for x in (when, kind) if x)
+            lines.append(f"- [{meta}] {m.get('topic')}：{m.get('content')}")
+    else:
+        lines.append("- 暂时没有更多旧事。不记得的就问，别编。")
+    lines.append("")
+    lines.append(memory_mod.MEMORY_RULES)
     return "\n".join(lines)
 
 
@@ -180,9 +199,19 @@ def build_messages(message: str, *, constraints: list[dict], cards: list[dict],
     msgs.append({"role": "system", "content": _context_block(constraints, cards, memories)})
     if context_note:
         msgs.append({"role": "system", "content": context_note})
-    for h in history[-6:]:
-        msgs.append({"role": "assistant" if h.get("role") == "mentor" else "user",
-                     "content": h.get("content", "")})
+    # 按条数 + 字符预算取最近历史：短对话保持原样，长消息/长对话不会把 prompt 撑爆
+    picked: list[dict] = []
+    used_chars = 0
+    for h in reversed(history[-HISTORY_TURNS:]):
+        content = str(h.get("content", ""))[:HISTORY_ITEM_CHARS]
+        if picked and used_chars + len(content) > HISTORY_CHAR_BUDGET:
+            break
+        picked.append({"role": "assistant" if h.get("role") == "mentor" else "user",
+                       "content": content})
+        used_chars += len(content)
+    picked.reverse()
+    for h in picked:
+        msgs.append(h)
     msgs.append({"role": "user", "content": message})
     return msgs
 

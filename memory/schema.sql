@@ -24,6 +24,14 @@ CREATE TABLE IF NOT EXISTS memory_items (
     confidence  TEXT NOT NULL CHECK (confidence IN ('low','medium','high')) DEFAULT 'medium',
     status      TEXT NOT NULL CHECK (status IN ('proposed','active','archived','deleted')) DEFAULT 'proposed',
     sensitivity TEXT NOT NULL CHECK (sensitivity IN ('low','high')) DEFAULT 'low',
+    kind        TEXT NOT NULL DEFAULT 'fact',
+    importance  INTEGER NOT NULL DEFAULT 2,
+    occurred_at TEXT NOT NULL DEFAULT '',
+    subject_key TEXT NOT NULL DEFAULT '',
+    evidence_quote TEXT NOT NULL DEFAULT '',
+    source_turn_id INTEGER,
+    last_used_at TEXT NOT NULL DEFAULT '',
+    use_count   INTEGER NOT NULL DEFAULT 0,
     created_at  TEXT NOT NULL,
     updated_at  TEXT NOT NULL
 );
@@ -193,3 +201,33 @@ CREATE TABLE IF NOT EXISTS accounts (
     active      INTEGER NOT NULL DEFAULT 1,
     created_at  TEXT NOT NULL
 );
+
+
+CREATE TABLE IF NOT EXISTS conversation_summaries (
+    user_id        TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    up_to_turn_id  INTEGER NOT NULL DEFAULT 0,
+    content        TEXT NOT NULL DEFAULT '',
+    topics_json    TEXT NOT NULL DEFAULT '[]',
+    open_loops_json TEXT NOT NULL DEFAULT '[]',
+    created_at     TEXT NOT NULL,
+    updated_at     TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS memory_uses (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    turn_id         INTEGER,
+    memory_ids_json TEXT NOT NULL DEFAULT '[]',
+    created_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_memory_uses_user ON memory_uses(user_id, turn_id);
+
+CREATE TABLE IF NOT EXISTS constraint_revisions (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    key         TEXT NOT NULL,
+    old_value   TEXT NOT NULL DEFAULT '',
+    new_value   TEXT NOT NULL DEFAULT '',
+    changed_at  TEXT NOT NULL    
+);
+CREATE INDEX IF NOT EXISTS idx_constraint_rev_user ON constraint_revisions(user_id, key, changed_at);
