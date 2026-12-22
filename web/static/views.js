@@ -99,14 +99,20 @@ function starCard(card, index, opts = {}) {
    ============================================================ */
 async function loadHomeData() {
   const onboarded = !!(S.state && S.state.onboarded);
-  const [today, week, entries, memories, commitments, knowledge] = await Promise.all([
+  const [today, entries, memories, commitments, knowledge] = await Promise.all([
     onboarded ? api('/api/v1/today').catch(() => null) : Promise.resolve(null),
-    onboarded ? api('/api/v1/week').catch(() => null) : Promise.resolve(null),
     api('/api/v1/profile/entries').catch(() => ({ entries: [], memories: [] })),
     api('/api/v1/memories').catch(() => ({ memories: [] })),
     api('/api/v1/commitments').catch(() => ({ commitments: [] })),
     api('/api/v1/knowledge').catch(() => ({ cards: [] })),
   ]);
+  // today 的响应里已经带了本周清单；不要再并发打 /week（首屏会并发插周计划撞唯一键）
+  let week = null;
+  if (today && today.week) {
+    week = { week_start: (today.week[0] && today.week[0].week_start) || '', items: today.week };
+  } else if (onboarded) {
+    week = await api('/api/v1/week').catch(() => null);
+  }
   S.today = today; S.week = week;
   S.entries = entries.entries || []; S.entryMemories = entries.memories || [];
   S.memories = memories.memories || [];

@@ -4,6 +4,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import urllib.error
@@ -225,6 +226,26 @@ class PrefsApiTest(unittest.TestCase):
         self.assertEqual(code, 404)
         code, _ = self.req("POST", "/api/v1/chat/retry", {"text": "x"}, token=tok)
         self.assertEqual(code, 400)
+
+    def test_first_screen_today_and_week_concurrent(self):
+        tok = self.user("race-one")
+        cards = {"status": "unemployed", "education": "bachelor_ordinary", "buffer": "m1_3",
+                 "family": "support", "fresh": "expiring", "offers": "0",
+                 "exam": "considering", "city": "hometown"}
+        code, _ = self.req("POST", "/api/v1/cards", {"cards": cards}, token=tok)
+        self.assertEqual(code, 201)
+        result = {}
+        def hit(name, path):
+            result[name] = self.req("GET", path, token=tok)
+        threads = [threading.Thread(target=hit, args=("today", "/api/v1/today")),
+                   threading.Thread(target=hit, args=("week", "/api/v1/week"))]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=8)
+        self.assertEqual(result["today"][0], 200, result.get("today"))
+        self.assertEqual(result["week"][0], 200, result.get("week"))
+        self.assertLessEqual(len(result["week"][1].get("items", [])), 3)
 
 
 if __name__ == "__main__":

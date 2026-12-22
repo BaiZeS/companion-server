@@ -67,14 +67,13 @@ function makeRecognizer(onResult) {
 
 /* ---------------- 聊天数据 ---------------- */
 async function loadChatData() {
-  const [h, today, week] = await Promise.all([
+  const [h, today] = await Promise.all([
     api('/api/v1/chat/history').catch(() => ({ turns: [] })),
     api('/api/v1/today').catch(() => S.today),
-    api('/api/v1/week').catch(() => S.week),
   ]);
   S.history = h.turns || [];
   if (today) S.today = today;
-  if (week) S.week = week;
+  if (today && today.week) S.week = { week_start: (today.week[0] && today.week[0].week_start) || '', items: today.week };
   const maxId = S.history.reduce((m, t) => Math.max(m, t.id || 0), 0);
   if (maxId) localStorage.setItem('zx_last_seen_turn', String(maxId));
 }

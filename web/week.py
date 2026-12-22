@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+import sqlite3
 
 import taskbook
 
@@ -72,11 +73,16 @@ def ensure_week(conn, user_id: str, evidence=None) -> list[dict]:
         if day > sunday:
             # 周日建档时偏移会跑到下周，这条就成了既不显示也不会被清掉的孤儿
             day = sunday
-        store.add_week_item(conn, user_id, {
-            **{k: v for k, v in item.items() if k != "basis"},
-            "day_target": day.isoformat(),
-            "due": _due(day),
-        }, ws)
+        try:
+            store.add_week_item(conn, user_id, {
+                **{k: v for k, v in item.items() if k != "basis"},
+                "day_target": day.isoformat(),
+                "due": _due(day),
+            }, ws)
+        except sqlite3.IntegrityError:
+            # 并发首屏（today 与 week 同时打开）会同时补周计划；唯一键已经写进去了，
+            # 这一条就当别人先写了，最后统一重读。
+            continue
     return [dict(r) for r in conn.execute(
         "SELECT * FROM week_items WHERE user_id=? AND week_start=? ORDER BY day_target, id",
         (user_id, ws))]
