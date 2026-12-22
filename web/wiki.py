@@ -424,11 +424,13 @@ def history_of(rel: str) -> list[dict]:
 def wipe_user(user_id: str) -> int:
     """只删这个用户自己的 wiki 目录。"""
     import shutil
-    root = WIKI_DIR / _safe(user_id or "_default")
+    uid = user_id or DEFAULT_USER
+    # 默认用户实际落在 _default（老卷迁移后的位置），不能用 _safe(uid)
+    root = WIKI_DIR / ("_default" if uid == DEFAULT_USER else _safe(uid))
     if not root.exists():
         return 0
     removed = 0
-    for name in ("档案", "决策", "成长", "对话", "行为"):
+    for name in ("档案", "决策", "成长", "对话", "行为", "计划"):
         d = root / name
         if d.exists():
             shutil.rmtree(d, ignore_errors=True)

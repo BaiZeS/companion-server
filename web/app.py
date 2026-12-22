@@ -41,6 +41,7 @@ import auth as auth_mod  # noqa: E402
 import style as style_mod  # noqa: E402
 import research as research_mod  # noqa: E402
 import proactive  # noqa: E402
+import prefs as prefs_mod  # noqa: E402
 from kb import daily as daily_mod  # noqa: E402
 import threading
 import time  # noqa: E402
@@ -594,11 +595,22 @@ class Handler(BaseHTTPRequestHandler):
 
     @staticmethod
     def _ctype(target: Path) -> str:
-        return ("text/html; charset=utf-8" if target.suffix == ".html" else
-                "text/css; charset=utf-8" if target.suffix == ".css" else
-                "application/javascript; charset=utf-8" if target.suffix == ".js" else
-                "image/svg+xml" if target.suffix == ".svg" else
-                "application/octet-stream")
+        types = {
+            ".html": "text/html; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".js": "application/javascript; charset=utf-8",
+            ".svg": "image/svg+xml",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".png": "image/png",
+            ".webp": "image/webp",
+            ".ico": "image/x-icon",
+            ".woff2": "font/woff2",
+            ".json": "application/json; charset=utf-8",
+            ".txt": "text/plain; charset=utf-8",
+            ".md": "text/markdown; charset=utf-8",
+        }
+        return types.get(target.suffix.lower(), "application/octet-stream")
 
     def serve_static(self, path: str, head_only: bool = False) -> None:
         """静态资源：ETag + 304 + gzip。
@@ -843,7 +855,7 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
 
     def stream_reply(self, conn, message: str, cons, cards, mems, history,
-                     style_hint: str, eid: str) -> dict:
+                     style_hint: str, eid: str, context_note: str = "") -> dict:
         """边生成边写回去，返回与 chat.respond 同形状的结果交给调用方落库。
 
         落库、配额、追问、归档仍然只走一条路径（handle_chat），
@@ -857,7 +869,7 @@ class Handler(BaseHTTPRequestHandler):
             for ev in chat_mod.respond_stream(
                     message, constraints=cons, cards=cards, memories=mems,
                     history=history, style_hint=style_hint,
-                    context_note=proactive.memory_block(conn, current_user())):
+                    context_note=context_note or proactive.memory_block(conn, current_user())):
                 if ev.get("text") is not None:
                     parts.append(ev["text"])
                     self.sse_send({"text": ev["text"]})
@@ -1192,6 +1204,37 @@ class Handler(BaseHTTPRequestHandler):
                 finally:
                     conn.close()
                 return self.send_json(200, {"behavior_log": enabled})
+            if path == "/api/v1/preferences":
+                conn = app_conn()
+                try:
+                    pref = prefs_mod.load(conn, current_user())
+                    pref["behavior_log"] = store.get_setting(conn, current_user(), "behavior_log", "on") == "on"
+                finally:
+                    conn.close()
+                return self.send_json(200, pref)
+            if path == "/api/v1/stars":
+                conn = app_conn()
+                try:
+                    cards = prefs_mod.list_stars(conn, current_user())
+                finally:
+                    conn.close()
+                return self.send_json(200, {"cards": cards})
+            if path == "/api/v1/commitments":
+                conn = app_conn()
+                try:
+                    rows = [dict(r) for r in conn.execute(
+                        "SELECT id,text,due_date,status,created_at,asked_at FROM p_commitments "
+                        "WHERE user_id=? ORDER BY CASE WHEN status IN ('open','asked') THEN 0 ELSE 1 END, due_date, id",
+                        (current_user(),))]
+                finally:
+                    conn.close()
+                today = datetime.now().date()
+                for r in rows:
+                    try:
+                        r["days_left"] = (datetime.strptime(r["due_date"][:10], "%Y-%m-%d").date() - today).days
+                    except Exception:
+                        r["days_left"] = None
+                return self.send_json(200, {"commitments": rows})
             if path == "/api/v1/directions":
                 conn = app_conn()
                 try:
@@ -1240,7 +1283,8 @@ class Handler(BaseHTTPRequestHandler):
                                 source="对话", sensitivity="high")
                 store.add_turn(conn, current_user(), "user", message, {"intent": f"crisis_{crisis}"})
                 out = chat_mod.crisis_reply(crisis)
-                store.add_turn(conn, current_user(), "mentor", out["reply"], {"mode": "crisis"})
+                crisis_turn_id = store.add_turn(conn, current_user(), "mentor", out["reply"], {"mode": "crisis"})
+                out["turn_id"] = crisis_turn_id
                 out["applied_updates"] = []
                 out["pending_updates"] = []
                 try:
@@ -1269,16 +1313,18 @@ class Handler(BaseHTTPRequestHandler):
             profile = style_mod.refresh(conn, current_user())
             style_hint = style_mod.hint(profile)
             stream_ok = stream and use_model and chat_mod.model_configured()
+            pref_note = prefs_mod.prompt_note(conn, current_user())
+            context_note = "\n\n".join(x for x in (proactive.memory_block(conn, current_user()), pref_note) if x)
             if stream_ok:
-                out = self.stream_reply(conn, message, cons, cards, mems, history, style_hint, eid)
+                out = self.stream_reply(conn, message, cons, cards, mems, history, style_hint, eid,
+                                        context_note=context_note)
                 if out is None:
                     return   # 已经直接把流写回去了
                 stream_ok = False
             if not stream_ok:
                 out = chat_mod.respond(message, constraints=cons, cards=cards,
                                        memories=mems, history=history, allow_model=use_model,
-                                       style_hint=style_hint,
-                                       context_note=proactive.memory_block(conn, current_user()))
+                                       style_hint=style_hint, context_note=context_note)
             if out.get("mode") == "llm":
                 quota_mod.consume(conn, current_user(), "llm")
             elif not use_model:
@@ -1291,9 +1337,10 @@ class Handler(BaseHTTPRequestHandler):
             elif not followup_mod.has_pending(conn, current_user()):
                 # 回复完再判断要不要追问一句；刚答完一个就不再叠
                 out["followup"] = followup_mod.ask(conn, current_user(), message)
-            store.add_turn(conn, current_user(), "mentor", out["reply"],
-                           {"mode": out["mode"], "updates": changes["applied"],
-                            "pending_updates": changes["pending"]})
+            mentor_turn_id = store.add_turn(conn, current_user(), "mentor", out["reply"],
+                                            {"mode": out["mode"], "updates": changes["applied"],
+                                             "pending_updates": changes["pending"]})
+            out["turn_id"] = mentor_turn_id
             try:
                 proactive.capture(conn, current_user(), out["reply"])
             except Exception as exc:
@@ -1745,6 +1792,81 @@ class Handler(BaseHTTPRequestHandler):
                 finally:
                     conn.close()
                 return self.send_json(200, {"behavior_log": enabled})
+            if path == "/api/v1/preferences":
+                conn = app_conn()
+                try:
+                    pref = prefs_mod.save(conn, current_user(), data or {})
+                    pref["behavior_log"] = store.get_setting(conn, current_user(), "behavior_log", "on") == "on"
+                finally:
+                    conn.close()
+                return self.send_json(200, pref)
+            if path == "/api/v1/stars":
+                conn = app_conn()
+                try:
+                    card = prefs_mod.add_star(conn, current_user(), data or {})
+                except ValueError as exc:
+                    conn.close()
+                    return self.fail(400, str(exc))
+                finally:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+                return self.send_json(201, {"card": card})
+            if path == "/api/v1/stars/delete":
+                conn = app_conn()
+                try:
+                    removed = prefs_mod.remove_star(conn, current_user(), str(data.get("id", "")))
+                finally:
+                    conn.close()
+                return self.send_json(200 if removed else 404, {"ok": removed})
+            if path.startswith("/api/v1/directions/") and path.endswith("/status"):
+                parts = path.split("/")
+                did = parts[4] if len(parts) > 5 else ""
+                status = str(data.get("status") or "kept")
+                if status not in ("open", "kept", "adjusted", "dropped"):
+                    return self.fail(400, "status 只能是 open / kept / adjusted / dropped")
+                note = clip(data.get("note"), 200)
+                conn = app_conn()
+                try:
+                    row = conn.execute("SELECT * FROM directions WHERE id=? AND user_id=?",
+                                       (did, current_user())).fetchone()
+                    if not row:
+                        conn.close()
+                        return self.fail(404, "方向不存在")
+                    conn.execute("UPDATE directions SET status=?, note=?, updated_at=? WHERE id=? AND user_id=?",
+                                 (status, note, store.now(), did, current_user()))
+                    conn.commit()
+                    store.add_event(conn, current_user(), "direction_status",
+                                    (row["name"] + " → " + status + (("：" + note) if note else "")), source="方向")
+                    try:
+                        wiki_mod.sync_user(conn, current_user())
+                    except Exception:
+                        pass
+                    updated = dict(conn.execute("SELECT * FROM directions WHERE id=? AND user_id=?",
+                                                (did, current_user())).fetchone())
+                finally:
+                    conn.close()
+                return self.send_json(200, {"ok": True, "direction": updated})
+            if path.startswith("/api/v1/commitments/") and path.endswith("/done"):
+                parts = path.split("/")
+                cid = as_int(parts[4] if len(parts) > 4 else None)
+                if cid is None:
+                    return self.fail(400, "承诺 id 不对")
+                conn = app_conn()
+                try:
+                    row = conn.execute("SELECT text FROM p_commitments WHERE id=? AND user_id=?",
+                                       (cid, current_user())).fetchone()
+                    if not row:
+                        conn.close()
+                        return self.fail(404, "这条许愿不存在")
+                    conn.execute("UPDATE p_commitments SET status='done' WHERE id=? AND user_id=?",
+                                 (cid, current_user()))
+                    conn.commit()
+                    proactive.log_event(conn, current_user(), "wish_done", row["text"])
+                finally:
+                    conn.close()
+                return self.send_json(200, {"ok": True})
             if path == "/api/v1/commitment":
                 text = str(data.get("text", "")).strip()
                 due = str(data.get("due_date", "")).strip() or datetime.now().date().isoformat()
@@ -1756,6 +1878,82 @@ class Handler(BaseHTTPRequestHandler):
                 finally:
                     conn.close()
                 return self.send_json(201, {"id": cid, "due_date": due})
+            if path == "/api/v1/chat/retry":
+                tid = as_int(data.get("turn_id"))
+                if tid is None:
+                    return self.fail(400, "缺少要重说的那一句")
+                uid = resolve_user(self.raw_token() or "") or DEFAULT_USER
+                if not rate_ok(f"retry:{uid}", 20, 60):
+                    return self.fail(429, "重说得有点快，缓一下")
+                conn = app_conn()
+                try:
+                    row = conn.execute(
+                        "SELECT * FROM chat_turns WHERE id=? AND user_id=? AND role='mentor'",
+                        (tid, current_user())).fetchone()
+                    if not row:
+                        conn.close()
+                        return self.fail(404, "这句找不到了")
+                    manual = clip(data.get("text"), 2000).strip()
+                    if manual:
+                        meta = {"mode": "manual", "manual_edit": True}
+                        conn.execute("UPDATE chat_turns SET content=?, meta_json=? WHERE id=? AND user_id=?",
+                                     (manual, json.dumps(meta, ensure_ascii=False), tid, current_user()))
+                        conn.commit()
+                        return self.send_json(200, {"ok": True, "turn_id": tid, "reply": manual, "meta": meta})
+                    urow = conn.execute(
+                        "SELECT * FROM chat_turns WHERE user_id=? AND role='user' AND id<? ORDER BY id DESC LIMIT 1",
+                        (current_user(), tid)).fetchone()
+                    if not urow:
+                        conn.close()
+                        return self.fail(400, "这句前面没有你的话，没法重说")
+                    history = [dict(r) for r in conn.execute(
+                        "SELECT role,content FROM chat_turns WHERE user_id=? AND id<? ORDER BY id DESC LIMIT 10",
+                        (current_user(), urow["id"]))]
+                    history.reverse()
+                    cons = [dict(r) for r in conn.execute(
+                        "SELECT key,value FROM constraints WHERE user_id=?", (current_user(),))]
+                    mems = [dict(r) for r in conn.execute(
+                        "SELECT topic,content FROM memory_items WHERE user_id=? AND status='active' "
+                        "ORDER BY updated_at DESC LIMIT 10", (current_user(),))]
+                    cards = []
+                    for kw in chat_mod.kb_keywords(urow["content"]):
+                        for c in self.kb_lookup(kw, 2):
+                            if all(c.get("id") != x.get("id") for x in cards):
+                                cards.append(c)
+                        if len(cards) >= 3:
+                            break
+                    use_model = quota_mod.allowed(conn, current_user(), "llm")
+                    style = style_mod.refresh(conn, current_user())
+                    note = "\n\n".join(x for x in (
+                        proactive.memory_block(conn, current_user()),
+                        prefs_mod.prompt_note(conn, current_user()),
+                        "这次换一种说法重说，别重复刚才的措辞。意思可以保持，但不要编新事实。") if x)
+                    out = chat_mod.respond(urow["content"], constraints=cons, cards=cards,
+                                           memories=mems, history=history, allow_model=use_model,
+                                           style_hint=style_mod.hint(style), context_note=note)
+                    if out.get("mode") == "llm":
+                        quota_mod.consume(conn, current_user(), "llm")
+                    else:
+                        conn.close()
+                        return self.send_json(200, {"ok": False, "reply": out.get("reply"),
+                                                    "meta": {"mode": out.get("mode")},
+                                                    "error": "她这会儿换不了说法，过几分钟再试"})
+                    meta = {"mode": out.get("mode"), "updates": [], "pending_updates": [], "retry": True}
+                    conn.execute("UPDATE chat_turns SET content=?, meta_json=? WHERE id=? AND user_id=?",
+                                 (out["reply"], json.dumps(meta, ensure_ascii=False), tid, current_user()))
+                    conn.commit()
+                    try:
+                        wiki_mod.sync_user(conn, current_user())
+                    except Exception:
+                        pass
+                    return self.send_json(200, {"ok": True, "turn_id": tid, "reply": out["reply"], "meta": meta})
+                except Exception as exc:
+                    return self.fail(400, safe_error(exc))
+                finally:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
             if path == "/api/v1/chat":
                 message = str(data.get("message", "")).strip()
                 if not message:

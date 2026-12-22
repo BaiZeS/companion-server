@@ -1,104 +1,91 @@
-# companion-server
+# 知夏 · companion-server
 
-个人成长陪伴 Web 服务：用一组信息卡建立约束与画像，给出可验证的发展方向，并把方向拆成今天能做的一件事。
+> 星野形态 × 成长导师内核。一个给自己用的、长期在场的个人成长导师：深色星夜的移动端网页，全屏立绘对话、声音、星念和记忆簿，内外都是知夏的判断与边界。
 
-A self-hosted growth companion. Intake → constraints & profile → directions → today's action, with a memory wiki and an evidence-backed knowledge base. Chinese-first.
+这是一份可直接部署的 Web 服务：Python 标准库 HTTP + SQLite，零构建前端，Docker 一键部署。
 
----
+## 这一版有什么
 
-## 功能
-
-- **信息卡建档**：约 15 题，可跳过；自动生成约束图、六维画像和三条方向假设。
-- **今天这件事**：从周计划里取，含理由、代价、验证人、截止日；可完成、换一件或今天不动。
-- **方向管理**：保留 / 调整 / 放弃，决定与理由写进记忆。
-- **对话跟进**：可接任意 OpenAI 兼容模型；没模型时用确定性追问，功能不中断。
-- **记忆 wiki**：Markdown 页面 + 版本快照，SQLite FTS5 检索，人和 Agent 都能读。
-- **知识库**：400+ 张公开来源知识卡，带证据等级、来源 URL、抓取日期与半衰期。
-- **文件与解析**：PDF / DOCX / 图片 OCR，按用户隔离、内容去重、真删、配额。
-- **复盘与提醒**：7 / 28 / 90 天复盘，站内提醒，可选 webhook 外发。
-- **多用户与 Skill**：用户名密码注册、数据隔离、只读 Skill token 供 Agent 查询。
-- **危机兜底**：识别硬信号时给出当地援助与急诊路径，不做分析或追问。
+- **星野式五栏**：首页 / 连接 / 创作（中央 AI 按钮）/ 发现 / 我的；底部抽屉、全屏聊天、通话页。
+- **聊天**：流式回复（SSE 全文快照）、三选一灵感回复、语音输入、朗读、语音通话、换个说法、自己改这句、说到了/没说到点上、收进星念。
+- **建档向导**：8 张全屏选择题，生成三条方向假设、今天的一件事与「知夏读过的」知识卡。
+- **内核**：8 卡建档、15 题完整版、约束图、六维画像区间、三条方向假设、今天一件事与本周三件事、7/28/90 天复盘、记忆 wiki、400+ 知识卡、危机兜底、行为记录开关、导出与真删。
+- **星念**：从对话、建档或一件做完的事里收下的文字卡，存 settings，不做抽卡/交易。
+- **许愿池**：写下小愿望，到期知夏来问；可还愿。
+- **星月卡**：界面上是会员卡，内测期全部功能免费——没有聊天次数墙、没有广告、不卖关系。
+- **语音**：朗读与通话使用浏览器 Web Speech API（`speechSynthesis` / `SpeechRecognition`），无服务端 TTS/ASR；不支持时自动退回文字。
+- **离线资源**：衬线标题用子集字体（`web/static/fonts/`），插画与星野式图标全部本地；CSP 不需要放开外部域。
+- **只读 Skill**：每个用户自己的只读密钥与 Skill 包，给外部 Agent 查询。
 
 ## 目录
 
 ```text
-kb/       知识库：schema、抓取白名单、卡片构建、检索、验收
-memory/   记忆层：事件、画像、约束、召回
-skill/    Agent 只读客户端与协议说明
-web/      Web 服务、单页 UI、测试、Docker 部署三件套
+web/      HTTP 服务（app.py）、偏好/星念（prefs.py）、单页前端、测试、Docker 部署三件套
+memory/   记忆层：schema、事件、画像、约束、复盘与删除
+kb/       知识库：schema、抓取白名单、卡片、检索、验收（含只读 kb.sqlite3）
+skill/    Agent 只读客户端与协议
 ```
 
-## 快速开始
-
-要求：Docker 与 Docker Compose v2。
+## 本地启动
 
 ```bash
-git clone https://github.com/BaiZeS/companion-server.git
-cd companion-server/web
-cp .env.example .env
-./deploy.sh up
+cd web
+KB_DB=../kb/data/kb.sqlite3 APP_DB=./data/app.sqlite3 \
+APP_TOKEN=dev-app-token SKILL_TOKEN=dev-skill-token PORT=8080 \
+python3 app.py
+# 打开 http://127.0.0.1:8080
 ```
 
-`deploy.sh up` 会生成 token、构建镜像、初始化知识库、启动容器并等待健康检查。结束时会打印访问地址与 token，也可以：
-
-```bash
-grep -E '^(APP_TOKEN|SKILL_TOKEN)=' .env
-```
-
-浏览器打开 <http://127.0.0.1:8089>，输入 `APP_TOKEN`。
-
-- **局域网访问**：把 `.env` 的 `BIND_ADDR` 改为 `0.0.0.0`，执行 `./deploy.sh restart`。
-- **国内构建慢**：把 `.env` 的 `PIP_INDEX_URL` 换成可用镜像站。
-- **公网部署**：请在前面加 TLS 与反向代理登录；本服务是 token 鉴权的单用户模型，不是加固过的公网 SaaS。
-
-## 配置
-
-只有一份配置：`web/.env`（从 `web/.env.example` 复制）。模板里每一项都写了「不填会怎样」。改完执行：
-
-```bash
-./deploy.sh restart
-```
-
-常用命令：
-
-| 命令 | 用途 |
-| --- | --- |
-| `./deploy.sh up` | 构建并启动 |
-| `./deploy.sh restart` | 改配置后重建 |
-| `./deploy.sh status` | 容器与健康状态 |
-| `./deploy.sh logs` | 跟日志 |
-| `./deploy.sh backup` | 备份数据目录 |
-| `./deploy.sh restore <文件>` | 从备份恢复 |
-| `./deploy.sh down` | 停止并移除容器 |
-
-## 模型（可选）
-
-在 `.env` 填 `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` 即可接任意 OpenAI 兼容网关。不填也能完整走完建档、计划、复盘——对话与追问会退回确定性规则。
-
-追问判定可选地使用外部决策模型（Jev `/systemone` 协议），通过 `SAG_DECISION_*` 配置；不可用时自动退回关键词规则。
-
-## 数据与隐私
-
-- 运行时数据在宿主机 `web/data/`：`app.sqlite3`、`kb.sqlite3`、记忆 wiki、用户上传文件。
-- `.env`、`web/data/`、`web/memory-wiki/`、备份与截图都不进仓库（见 `.gitignore` 与 `.dockerignore`）。
-- 仓库内的知识库来自公开来源，卡片保留来源 URL 与抓取日期，不含用户数据。
-- 备份用 `./deploy.sh backup`，恢复用 `./deploy.sh restore <文件>`。
+登录页填用户名+密码；忘记密码时，用户名随便填、密码填 `APP_TOKEN` 可管理员身份进入。
 
 ## 测试
 
 ```bash
-python3 -m pytest web/tests kb/tests memory/tests skill/tests
+pip install pyyaml pytest
+python3 -m pytest web/tests memory/tests kb/tests skill/tests -q
 ```
 
-文件解析相关用例需要镜像里的依赖；其余用例只需要 Python 3.12。
+## 部署
 
-## 安全边界
+宿主只需要 docker + docker compose：
 
-- 单用户/小团队自托管定位，token 鉴权；多用户隔离与权限已实现，但未做公网级加固与审计。
-- 抓取只允许公网 http/https，拒绝 `file://`、内网地址与云元数据地址。
-- 文件解析、上传与导出都按用户隔离；Skill token 只读。
-- 不提供医疗或心理治疗建议；危机场景只给援助路径，不替代专业帮助。
+```bash
+cd web
+./deploy.sh up        # 构建 + 启动 + 健康检查
+./deploy.sh check     # 测试 + 冒烟
+./deploy.sh backup    # 打包数据目录
+./deploy.sh restore <文件>
+```
 
-## 贡献
+配置只在一份 `web/.env` 里，模板见 `web/.env.example`。
 
-欢迎 issue 与 PR。提交前请先跑上面的测试，并确认没有把 `.env`、用户数据或密钥带进仓库。
+### 118-test 文件存储适配
+
+118-test 使用 `/qn-server-data` 文件存储盘，而不是 `/srv` 本地盘：
+
+- `DATA_DIR=/qn-server-data/companion-server/data`
+- `BACKUP_DIR=/qn-server-data/companion-server/backups`
+
+把旧 `web/data/` 拷贝过去并设置属主为 `ubuntu`（容器以 1000:1001 运行），再执行 `./deploy.sh up`。`deploy.sh` 会建目录并设置 0770。cosfs 上 SQLite WAL 已实测可读写；挂载由 `/etc/rc.local` 启动，可加一分钟一次的根 cron 看门狗在 cosfs 进程异常后自动重挂。
+
+## 新增接口（星野形态）
+
+- `GET/POST /api/v1/preferences` — 称呼、形象、声音、聊天背景、开场方式、技能开关
+- `GET/POST /api/v1/stars`、`POST /api/v1/stars/delete` — 星念收藏
+- `GET /api/v1/commitments`、`POST /api/v1/commitments/<id>/done` — 许愿池与还愿
+- `POST /api/v1/directions/<id>/status` — 方向保留/调整/放下（带理由）
+- `POST /api/v1/chat/retry` — 重说或手动改写这一句（`turn_id`），`/api/v1/chat` 的返回里增加 `turn_id`
+
+其余接口沿用原有成长导师服务；详细说明见 `web/README.md`。
+
+## 边界
+
+- 不做心理诊断，不承诺结果。出现伤害自己的念头时给出 12356 与急诊路径。
+- 不复制星野的恋爱化内容、抽卡/橱窗交易、聊天次数墙、广告换回复、失联/占有欲话术。
+- 群聊与公开评论区不复制：保持「只有你和知夏」，评论区是私密回音壁。
+- 内测形象为 AI 生成示意素材（`web/static/assets/zhixia-*.jpg`），上线前替换为有授权的正式角色图。
+
+## 安全
+
+- 默认只绑 `127.0.0.1`；公网暴露前请加 TLS 与访问控制。
+- `APP_TOKEN` 可写，Skill token 只读；密码用 PBKDF2 存储；数据按用户隔离；删除是真删（含 wiki）。
