@@ -467,3 +467,15 @@ def stats(conn, user_id: str) -> dict:
     answered = conn.execute("SELECT COUNT(*) FROM followups WHERE user_id=? AND status='answered'",
                             (user_id,)).fetchone()[0]
     return {"asked": asked, "answered": answered}
+
+
+def expire_pending(conn) -> int:
+    """把历史上还挂着的追问标成 skipped。
+
+    新版聊天不再自动追问；旧 pending 若留着，下一条普通消息会被当成回答。
+    启动时调用一次，确保升级后没有残留的自动追问状态。
+    """
+    ensure_table(conn)
+    cur = conn.execute("UPDATE followups SET status='skipped' WHERE status='asked'")
+    conn.commit()
+    return cur.rowcount

@@ -242,6 +242,18 @@ class MemoryAgentTest(unittest.TestCase):
         self.assertTrue(followup._looks_like_answer(topic, "找不到工作，有点迷茫", "你最想解决什么？"))
         self.assertFalse(followup._looks_like_answer(topic, "我想要先投简历", "你最想解决什么？"))
 
+    def test_expire_pending_clears_old_auto_followups(self):
+        import followup
+        followup.ensure_table(self.conn)
+        self.conn.execute(
+            "INSERT INTO followups(user_id,topic,question,status,asked_at) VALUES(?,?,?,?,?)",
+            ("U1", "offers", "你手上有 offer 吗？", "asked", "2026-12-22T12:00:00+08:00"))
+        self.conn.commit()
+        n = followup.expire_pending(self.conn)
+        self.assertEqual(n, 1)
+        row = self.conn.execute("SELECT status FROM followups WHERE user_id='U1'").fetchone()
+        self.assertEqual(row["status"], "skipped")
+
     def test_apply_preferences_from_chat(self):
         msg = "以后叫我阿泽就行，别叫全名。"
         eid = store.add_event(self.conn, "U1", "chat_user", msg, source="对话")

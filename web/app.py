@@ -237,6 +237,10 @@ def init_app() -> None:
     APP_DB.parent.mkdir(parents=True, exist_ok=True)
     conn = store.init_db(APP_DB)
     proactive.init(conn)
+    try:
+        followup_mod.expire_pending(conn)   # 旧版自动追问的 pending 全部失效，避免误收下一条消息
+    except Exception:
+        pass
     store.create_user(conn, DEFAULT_USER)
     try:
         auth_mod.ensure_columns(conn)   # 老库补列：用户名、密码、skill 密钥
@@ -1349,8 +1353,9 @@ class Handler(BaseHTTPRequestHandler):
                     pass
                 return self.send_json(200, out)
 
-            # 上一轮追问如果还悬着，这一句就当回答，先落库
-            answered = followup_mod.answer(store, conn, current_user(), message)
+            # 不再自动挂追问、也不再把这一句当作上一轮追加问题的回答：
+            # 用户对「上一个问题」的回答只是聊天内容，由记忆抽取按原文判断；
+            # 这样既不会在用户还没说完时插问，也不会把回答统计到追加追问上。
             eid = store.add_event(conn, current_user(), "chat_user", message, source="对话")
             user_turn_id = store.add_turn(conn, current_user(), "user", message,
                                           {"intent": chat_mod.classify(message)})
@@ -1396,26 +1401,12 @@ class Handler(BaseHTTPRequestHandler):
                             source_turn_id=user_turn_id)
                     except Exception as exc:
                         sys.stderr.write(f"[memory] apply failed user={current_user()}: {exc}\n")
-            if answered:
-                out["answered_followup"] = answered
-            elif out.get("mode") == "llm" and not followup_mod.has_pending(conn, current_user()):
-                # 回复完再判断要不要追问一句；刚答完一个就不再叠
-                out["followup"] = followup_mod.ask(conn, current_user(), message)
             meta = {"mode": out["mode"], "updates": changes["applied"],
                     "pending_updates": changes["pending"],
                     "memory_used": ctx["used_ids"],
                     "memory": {k: v for k, v in mem_change.items() if k not in ("added", "updated", "forgotten")}}
             mentor_turn_id = store.add_turn(conn, current_user(), "mentor", out["reply"], meta)
             out["turn_id"] = mentor_turn_id
-            # 追问必须作为一条她发出的消息落成 turn，用户才看得到、下一句才算“回答”；
-            # 否则后端记了 pending，前端没显示，下一句普通发言会被误当成答案写进记忆。
-            followup_turn_id = None
-            if out.get("followup"):
-                fq = out["followup"]
-                followup_turn_id = store.add_turn(
-                    conn, current_user(), "mentor", str(fq.get("question") or ""),
-                    {"followup": True, "topic": fq.get("topic"), "followup_id": fq.get("id")})
-                out["followup_turn_id"] = followup_turn_id
             out["memory_used"] = ctx["used_ids"]
             out["memory_added"] = len(mem_change.get("added") or [])
             out["memory_updated"] = len(mem_change.get("updated") or [])
@@ -1428,7 +1419,7 @@ class Handler(BaseHTTPRequestHandler):
                 sys.stderr.write(f"[memory] record use failed: {exc}\n")
             # 滚动摘要：后台更新，不拖慢这一轮回复
             if memory_agent.enabled():
-                uid_bg, turn_bg = current_user(), (followup_turn_id or mentor_turn_id)
+                uid_bg, turn_bg = current_user(), mentor_turn_id
 
                 def _summary_bg(uid=uid_bg, tid=turn_bg):
                     c2 = app_conn()
